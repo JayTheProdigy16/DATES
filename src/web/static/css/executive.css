@@ -1,0 +1,286 @@
+/* ============================================================
+   EVAA Executive Command Center
+   Uses CSS custom properties from evaa-redesign.css -- do NOT
+   redefine them here.
+   ============================================================ */
+
+/* ── Fade-in keyframe ── */
+@keyframes exec-fade-in {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ── Zone 1: Hero KPI Grid ── */
+
+.exec-title {
+  letter-spacing: -0.02em;
+}
+
+.exec-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: var(--spacing-lg);
+  margin-bottom: var(--spacing-2xl);
+}
+
+.exec-kpi-card {
+  background: var(--color-bg-secondary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  padding: var(--spacing-xl) var(--spacing-lg);
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+  transition: transform var(--transition-base), box-shadow var(--transition-base);
+  /* Animation initial state */
+  opacity: 0;
+  transform: translateY(12px);
+  animation: exec-fade-in 0.4s ease-out forwards;
+}
+
+.exec-kpi-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-lg);
+}
+
+/* Top color bar via ::before */
+.exec-kpi-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--color-accent);
+}
+
+/* Staggered animation delays for each child */
+.exec-kpi-card:nth-child(1) { animation-delay: 0s; }
+.exec-kpi-card:nth-child(2) { animation-delay: 0.05s; }
+.exec-kpi-card:nth-child(3) { animation-delay: 0.1s; }
+.exec-kpi-card:nth-child(4) { animation-delay: 0.15s; }
+.exec-kpi-card:nth-child(5) { animation-delay: 0.2s; }
+
+/* KPI label / value / subtitle */
+.exec-kpi-label {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+  letter-spacing: 0.06em;
+  font-weight: 600;
+  margin-bottom: var(--spacing-xs);
+}
+
+.exec-kpi-value {
+  font-size: 3rem;
+  font-family: var(--font-display);
+  font-weight: 700;
+  line-height: 1.1;
+  margin-bottom: var(--spacing-xs);
+}
+
+.exec-kpi-subtitle {
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+}
+
+/* ── KPI Color Variants ── */
+
+/* Accent (default blue) */
+.exec-kpi--accent::before {
+  background: var(--color-accent);
+}
+.exec-kpi--accent .exec-kpi-value {
+  color: var(--color-accent-bright);
+}
+
+/* Success (green) */
+.exec-kpi--success::before {
+  background: var(--color-success);
+}
+.exec-kpi--success .exec-kpi-value {
+  color: var(--color-success);
+}
+
+/* Indigo */
+.exec-kpi--indigo::before {
+  background: #818cf8;
+}
+.exec-kpi--indigo .exec-kpi-value {
+  color: #a5b4fc;
+}
+
+/* Green (teal-green) */
+.exec-kpi--green::before {
+  background: #34d399;
+}
+.exec-kpi--green .exec-kpi-value {
+  color: #6ee7b7;
+}
+
+/* Tiered -- default accent, with tier-specific overrides */
+.exec-kpi--tiered::before {
+  background: var(--color-accent);
+}
+.exec-kpi--tiered .exec-kpi-value {
+  color: var(--color-accent-bright);
+}
+
+.exec-kpi--tiered .tier-high {
+  color: var(--color-success);
+}
+
+.exec-kpi--tiered .tier-mid {
+  color: var(--color-medium);
+}
+
+.exec-kpi--tiered .tier-low {
+  color: var(--color-critical);
+}
+
+
+/* ── Zone 2: Executive Narrative ── */
+
+.exec-narrative-card {
+  background: var(--color-bg-secondary);
+  border: 1px solid var(--color-border);
+  border-left: 4px solid var(--color-accent);
+  border-radius: var(--radius-lg);
+  padding: var(--spacing-xl);
+  margin-bottom: var(--spacing-2xl);
+  /* Animation */
+  opacity: 0;
+  transform: translateY(12px);
+  animation: exec-fade-in 0.4s ease-out 0.3s forwards;
+}
+
+.exec-narrative-header {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+  letter-spacing: 0.06em;
+  font-weight: 600;
+  margin-bottom: var(--spacing-md);
+}
+
+.exec-narrative-icon {
+  font-size: 1rem;
+  color: var(--color-accent);
+}
+
+.exec-narrative-text {
+  font-size: 1.15rem;
+  line-height: 1.75;
+  color: var(--color-text-primary);
+  margin-bottom: var(--spacing-md);
+}
+
+.exec-narrative-meta {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--color-text-muted);
+  opacity: 0.6;
+}
+
+
+/* ── Zone 3: Charts ── */
+
+.exec-charts-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--spacing-lg);
+  margin-bottom: var(--spacing-2xl);
+}
+
+.exec-chart-card {
+  background: var(--color-bg-secondary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  padding: var(--spacing-lg);
+  /* Animation */
+  opacity: 0;
+  transform: translateY(12px);
+  animation: exec-fade-in 0.4s ease-out forwards;
+}
+
+.exec-chart-card:nth-child(1) {
+  animation-delay: 0.4s;
+}
+
+.exec-chart-card:nth-child(2) {
+  animation-delay: 0.5s;
+}
+
+.exec-chart-title {
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+  letter-spacing: 0.04em;
+  font-weight: 600;
+  margin-bottom: var(--spacing-md);
+}
+
+.exec-chart-container {
+  position: relative;
+  height: 280px;
+}
+
+
+/* ── Responsive ── */
+
+@media (max-width: 1200px) {
+  .exec-kpi-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (max-width: 900px) {
+  .exec-kpi-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .exec-charts-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .exec-kpi-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .exec-kpi-value {
+    font-size: 2.2rem;
+  }
+}
+
+
+/* ── Reduced Motion ── */
+
+@media (prefers-reduced-motion: reduce) {
+  .exec-kpi-card,
+  .exec-narrative-card,
+  .exec-chart-card {
+    opacity: 1;
+    transform: none;
+    animation: none;
+  }
+}
+
+
+/* ── Print ── */
+
+@media print {
+  .exec-kpi-card,
+  .exec-narrative-card,
+  .exec-chart-card {
+    break-inside: avoid;
+    box-shadow: none !important;
+    border: 1px solid #ccc !important;
+  }
+}

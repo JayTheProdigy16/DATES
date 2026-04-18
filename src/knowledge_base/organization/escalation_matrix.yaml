@@ -1,0 +1,103 @@
+organization: "ExampleOrg"
+
+tiers:
+  - tier_id: "helpdesk"
+    name: "Helpdesk / Tier 1"
+    description: "First responders for security alerts. Handle initial triage, user contact, and basic containment."
+    contact_method: "ticket"
+    response_time: "15 minutes"
+    available_hours: "24/7"
+    capabilities:
+      - "Initial alert triage"
+      - "User verification and contact"
+      - "Basic network isolation via Endpoint Central"
+      - "Password resets"
+      - "Alert acknowledgment in Defendify"
+      - "Document and escalate"
+    escalation_triggers:
+      - "Unable to contain threat"
+      - "Multiple systems affected"
+      - "Requires technical analysis"
+      - "Admin account involved"
+      - "Data exfiltration suspected"
+      - "Malware execution confirmed"
+
+  - tier_id: "cs_analyst"
+    name: "Cyber Security Analyst / Tier 2"
+    description: "Technical security analysts for in-depth investigation and response."
+    contact_method: "teams_channel"
+    response_time: "30 minutes"
+    available_hours: "Business hours + on-call"
+    capabilities:
+      - "Deep technical investigation"
+      - "CrowdStrike Falcon analysis"
+      - "Malware analysis and triage"
+      - "Threat hunting"
+      - "IOC extraction and blocking"
+      - "Forensic evidence collection"
+      - "Remediation guidance"
+    escalation_triggers:
+      - "Critical system compromised"
+      - "Domain admin credentials involved"
+      - "Confirmed data breach"
+      - "Ransomware with active encryption"
+      - "APT indicators"
+      - "Legal or compliance implications"
+      - "Requires management approval"
+
+  - tier_id: "cs_manager"
+    name: "Cyber Security Manager / Tier 3"
+    description: "Security leadership for critical incidents requiring executive decisions."
+    contact_method: "phone"
+    response_time: "15 minutes for critical"
+    available_hours: "24/7 on-call"
+    capabilities:
+      - "Incident commander role"
+      - "Executive communications"
+      - "Resource allocation"
+      - "Vendor engagement"
+      - "Legal coordination"
+      - "Regulatory notification decisions"
+      - "Business continuity decisions"
+    escalation_triggers:
+      - "Requires external IR team"
+      - "Regulatory breach notification"
+      - "Media involvement"
+      - "Board-level briefing needed"
+
+severity_routing:
+  critical: "cs_analyst"
+  high: "cs_analyst"
+  medium: "helpdesk"
+  low: "helpdesk"
+  informational: "helpdesk"
+
+emergency_contacts:
+  cs_manager_oncall: "+1-555-SECURITY"
+  it_director: "+1-555-IT-LEAD"
+  legal: "+1-555-LEGAL"
+  external_ir: "incident-response@vendor.com"
+
+communication_channels:
+  helpdesk_queue: "support@example.com"
+  security_team: "#security-alerts"
+  incident_war_room: "#incident-response"
+  management_updates: "#leadership-security"
+
+sla_targets:
+  critical:
+    acknowledge: "15 minutes"
+    contain: "1 hour"
+    initial_update: "2 hours"
+  high:
+    acknowledge: "30 minutes"
+    contain: "4 hours"
+    initial_update: "4 hours"
+  medium:
+    acknowledge: "2 hours"
+    contain: "24 hours"
+    initial_update: "24 hours"
+  low:
+    acknowledge: "24 hours"
+    contain: "72 hours"
+    initial_update: "72 hours"

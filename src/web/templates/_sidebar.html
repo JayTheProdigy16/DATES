@@ -1,0 +1,44 @@
+<aside class="sidebar" id="sidebar" role="navigation" aria-label="Main navigation">
+    <div class="sidebar-header">
+        <div class="logo">
+            <div class="logo-icon" aria-hidden="true">E</div>
+            <div class="logo-text">
+                <div class="logo-title">EVAA</div>
+                <div class="logo-subtitle">Tier 1 Analyst</div>
+            </div>
+        </div>
+    </div>
+
+    <nav class="nav-section" aria-label="Operations">
+        <div class="nav-section-title" id="nav-ops-label">Operations</div>
+        <ul class="nav-links" role="list" aria-labelledby="nav-ops-label">
+            <li>
+                <a href="/executive" class="nav-link{% if active_nav == 'executive' %} active{% endif %}"{% if active_nav == 'executive' %} aria-current="page"{% endif %}>
+                    <span class="nav-icon" aria-hidden="true">&#9733;</span>
+                    <span>Executive</span>
+                </a>
+            </li>
+            <li>
+                <a href="/" class="nav-link{% if active_nav == 'dashboard' %} active{% endif %}"{% if active_nav == 'dashboard' %} aria-current="page"{% endif %}>
+                    <span class="nav-icon" aria-hidden="true">&#9670;</span>
+                    <span>Dashboard</span>
+                    {% if stats is defined and stats.critical_alerts is defined and stats.critical_alerts > 0 %}
+                    <span class="nav-badge" aria-label="{{ stats.critical_alerts }} critical alerts">{{ stats.critical_alerts }}</span>
+                    {% endif %}
+                </a>
+            </li>
+            <li>
+                <a href="/analytics" class="nav-link{% if active_nav == 'analytics' %} active{% endif %}"{% if active_nav == 'analytics' %} aria-current="page"{% endif %}>
+                    <span class="nav-icon" aria-hidden="true">&#9632;</span>
+                    <span>Analytics</span>
+                </a>
+            </li>
+            <li>
+                <a href="/campaigns" class="nav-link{% if active_nav == 'campaigns' %} active{% endif %}"{% if active_nav == 'campaigns' %} aria-current="page"{% endif %}>
+                    <span class="nav-icon" aria-hidden="true">&#9830;</span>
+                    <span>Campaigns</span>
+                </a>
+            </li>
+        </ul>
+    </nav>
+</aside>

@@ -1,0 +1,166 @@
+metadata:
+  id: "sop-phishing-001"
+  title: "Phishing Email Response"
+  incident_types:
+    - phishing
+    - spear_phishing
+    - credential_theft
+    - business_email_compromise
+    - suspicious_email
+  severity_range: [3, 8]
+  keywords:
+    - "phishing"
+    - "suspicious email"
+    - "clicked link"
+    - "entered credentials"
+    - "fake login"
+    - "password stolen"
+    - "business email compromise"
+    - "BEC"
+    - "invoice fraud"
+    - "CEO fraud"
+    - "credential harvesting"
+  version: "1.0"
+  last_updated: "2025-01-26"
+
+escalation:
+  default_tier: "helpdesk"
+  path:
+    - tier: "helpdesk → cs_analyst"
+      when:
+        - "user entered credentials"
+        - "user downloaded attachment"
+        - "multiple users targeted"
+        - "executive targeted"
+        - "financial transaction requested"
+    - tier: "cs_analyst → cs_manager"
+      when:
+        - "credentials confirmed compromised"
+        - "malware executed from attachment"
+        - "business email compromise confirmed"
+        - "financial loss occurred"
+        - "widespread campaign detected"
+
+actions:
+  helpdesk:
+    - step: "Confirm the email is still available - ask user NOT to delete it"
+      notes: "We need the original email for analysis"
+
+    - step: "Gather initial information from the user"
+      tool_steps:
+        - "Ask: Did you click any links in the email?"
+        - "Ask: Did you enter your username/password anywhere?"
+        - "Ask: Did you download or open any attachments?"
+        - "Ask: Did you reply to the email or send any information?"
+        - "Document all responses in the ticket"
+
+    - step: "If credentials were entered - reset password immediately"
+      tool: "endpoint_central"
+      tool_steps:
+        - "Login to Endpoint Central or Active Directory admin"
+        - "Search for user {user}"
+        - "Force password reset on next login"
+        - "Consider disabling account temporarily if high risk"
+
+    - step: "Have user forward the suspicious email as an attachment"
+      tool_steps:
+        - "Instruct user to forward email to security@example.com"
+        - "Email MUST be forwarded as attachment (not inline)"
+        - "In Outlook: Right-click email → Forward as Attachment"
+        - "This preserves headers for analysis"
+
+    - step: "Check Defendify for any related alerts"
+      tool: "defendify"
+      tool_steps:
+        - "Login to Defendify MDR portal"
+        - "Check Alerts for the user's email or workstation"
+        - "Look for 'Suspicious URL' or 'Phishing' detections"
+        - "Note any blocked URLs or attachments"
+
+    - step: "Clear browser data if credentials were entered"
+      tool_steps:
+        - "Have user clear browser cache and cookies"
+        - "Chrome: Settings → Privacy → Clear browsing data"
+        - "Edge: Settings → Privacy → Choose what to clear"
+        - "Clear passwords if stored in browser"
+
+  cs_analyst:
+    - step: "Analyze the phishing email headers"
+      tool_steps:
+        - "Extract email headers from the forwarded email"
+        - "Check SPF, DKIM, DMARC results"
+        - "Identify true sender IP and domain"
+        - "Check sender reputation in threat intel"
+
+    - step: "Analyze any URLs in the email"
+      tool_steps:
+        - "Extract all URLs from the email body"
+        - "Check URLs in VirusTotal and URLhaus"
+        - "DO NOT click links - use sandbox if needed"
+        - "Identify the phishing kit if possible"
+
+    - step: "Check CrowdStrike for endpoint activity"
+      tool: "crowdstrike"
+      tool_steps:
+        - "Login to CrowdStrike Falcon"
+        - "Search for the user's workstation {hostname}"
+        - "Check browser process activity around incident time"
+        - "Look for credential access attempts"
+        - "Check for any malware downloads"
+
+    - step: "Search for campaign scope"
+      tool_steps:
+        - "Search email logs for same sender domain"
+        - "Search for same subject line across mailboxes"
+        - "Check if URLs were accessed by other users"
+        - "Document all affected users"
+
+    - step: "Block malicious indicators"
+      tool_steps:
+        - "Add sender domain to email block list"
+        - "Block phishing URLs at web proxy"
+        - "Add IOCs to CrowdStrike custom indicators"
+
+    - step: "Verify account security if credentials entered"
+      tool: "crowdstrike"
+      tool_steps:
+        - "Check for suspicious logins to user's account"
+        - "Review authentication logs for anomalies"
+        - "Check for mail forwarding rules added"
+        - "Check for OAuth app grants"
+
+  cs_manager:
+    - step: "Assess business impact"
+      tool_steps:
+        - "Determine if any financial transactions were initiated"
+        - "Check if sensitive data was exposed"
+        - "Identify if regulatory notification required"
+
+    - step: "Coordinate response for widespread campaigns"
+      requires_approval: true
+      tool_steps:
+        - "Draft company-wide security alert if needed"
+        - "Coordinate with IT for emergency password resets"
+        - "Engage email security vendor if needed"
+
+    - step: "Manage legal and compliance requirements"
+      tool_steps:
+        - "Notify legal if PII or financial data involved"
+        - "Document for potential regulatory reporting"
+        - "Preserve evidence per retention policies"
+
+verification:
+  - "Confirm user's password has been reset"
+  - "Verify no unauthorized access occurred to user's accounts"
+  - "Confirm phishing indicators are blocked"
+  - "Verify no other users fell victim to the same campaign"
+  - "Confirm user completed security awareness reminder"
+
+documentation:
+  - "Original email preserved as evidence"
+  - "Email headers and analysis results"
+  - "All URLs and their threat intelligence"
+  - "List of users who received the email"
+  - "List of users who clicked/submitted credentials"
+  - "Remediation actions taken for each user"
+  - "Blocking actions implemented"

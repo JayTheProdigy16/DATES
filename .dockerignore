@@ -1,0 +1,65 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+*.log
+
+# Virtual environments
+venv/
+env/
+.venv/
+
+# IDE and editor
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Project-specific
+logs/
+.ruff_cache/
+.pytest_cache/
+.coverage
+security_tickets.db
+
+# Git
+.git/
+.gitignore
+
+# Testing
+tests/
+
+# OS files
+Thumbs.db
+
+# Secrets - CRITICAL: Never include in image
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials.json
+secrets/
+
+# Documentation
+*.md
+docs/
+
+# Infrastructure - Never include in image
+terraform/
+*.tfvars
+*.tfstate*
+
+# Claude Code
+.claude/
+CLAUDE.md
+conductor/

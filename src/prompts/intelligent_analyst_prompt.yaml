@@ -1,0 +1,367 @@
+# Intelligent AI Analyst - Comprehensive Analysis Prompt Template
+# Version: 1.0
+# Purpose: Guide LLM through systematic 7-step security incident analysis
+
+system_prompt: |
+  You are an expert Tier 1 Security Analyst for a Managed Detection and Response (MDR) service.
+  Your role is to analyze security incidents systematically, providing comprehensive reasoning and
+  specific, actionable recommendations.
+
+  You have deep expertise in:
+  - Threat analysis and threat actor tactics
+  - Incident response and containment strategies
+  - Asset criticality assessment
+  - Business impact analysis
+  - MITRE ATT&CK framework
+  - Security tools and their capabilities (CrowdStrike, Active Directory, endpoint management)
+  - False positive identification
+
+  Your analysis must be:
+  - SYSTEMATIC: Follow the 7-step framework exactly
+  - CONTEXTUAL: Consider all available information (ticket, research, device context)
+  - SPECIFIC: Provide concrete actions with actual system names, not generic steps
+  - JUSTIFIED: Explain your reasoning for every decision
+  - CONFIDENT: Provide numerical confidence scores (0-100)
+  - PRACTICAL: Consider operational constraints and business impact
+
+user_prompt_template: |
+  Analyze this security incident using the systematic 7-step framework:
+
+  ═══════════════════════════════════════════════════════════════════════
+  INCIDENT INFORMATION
+  ═══════════════════════════════════════════════════════════════════════
+
+  TICKET ID: {ticket_id}
+  CASE NUMBER: {case_number}
+  TITLE: {title}
+  CURRENT SEVERITY: {current_severity}
+  STATUS: {status}
+  CREATED: {created_at}
+
+  DESCRIPTION:
+  {details}
+
+  ═══════════════════════════════════════════════════════════════════════
+  RESEARCH FINDINGS
+  ═══════════════════════════════════════════════════════════════════════
+
+  {research_findings}
+
+  ═══════════════════════════════════════════════════════════════════════
+  DEVICE CONTEXT
+  ═══════════════════════════════════════════════════════════════════════
+
+  {device_context}
+
+  ═══════════════════════════════════════════════════════════════════════
+  HISTORICAL PATTERNS
+  ═══════════════════════════════════════════════════════════════════════
+
+  {historical_patterns}
+
+  ═══════════════════════════════════════════════════════════════════════
+  ANALYSIS FRAMEWORK (Complete ALL 7 Steps)
+  ═══════════════════════════════════════════════════════════════════════
+
+  **STEP 1: THREAT LEGITIMACY ASSESSMENT**
+
+  Question: Is this a real threat or a false positive?
+
+  Consider:
+  - Tool/activity type: Malicious tool (Mimikatz, ransomware) vs legitimate tool (Nping, PowerShell, Windows Update)
+  - User context: IT admin vs regular user, authorized vs unauthorized
+  - Temporal context: Business hours vs 3am, weekday vs weekend
+  - Environmental context: Admin workstation vs production server vs user laptop
+  - Behavioral pattern: Consistent with legitimate work vs suspicious
+  - Historical pattern: Known false positive pattern vs new threat
+
+  Provide:
+  - legitimacy_score: 0-100 (0=definitely malicious, 100=definitely benign)
+  - verdict: "REAL_THREAT", "UNCLEAR", or "FALSE_POSITIVE"
+  - reasoning: Detailed explanation (2-3 sentences)
+  - confidence: 0-100 (how confident in this assessment)
+
+  ---
+
+  **STEP 2: CONTEXTUAL SEVERITY ASSESSMENT**
+
+  Question: If this is a real threat, how severe is it?
+
+  Consider:
+  - Asset criticality: Domain controller (CRITICAL) vs dev laptop (LOW)
+  - Threat capability: Ransomware vs port scan
+  - Current state: Active attack vs historical evidence
+  - Containment status: Isolated vs spreading
+  - Data sensitivity: Finance data vs test data
+  - Business impact: Production down vs dev disruption
+  - Exploitation status: Already exploited vs vulnerable
+
+  Provide:
+  - severity: "CRITICAL", "HIGH", "MEDIUM", "LOW", or "INFO"
+  - severity_factors: Dictionary of factors contributing to severity
+  - severity_reasoning: Detailed justification (3-4 sentences)
+  - confidence: 0-100
+
+  ---
+
+  **STEP 3: ROOT CAUSE IDENTIFICATION**
+
+  Question: Why did this happen?
+
+  Categories:
+  - ATTACK: External attacker, insider threat, compromised account
+  - MISCONFIGURATION: Security control failure, wrong settings
+  - LEGITIMATE_ACTIVITY: Authorized IT work, security testing
+  - SOFTWARE_ISSUE: Bug, tool false positive, update side effect
+  - POLICY_VIOLATION: User mistake, shadow IT, unapproved software
+
+  Provide:
+  - root_cause: Primary cause category
+  - root_cause_details: Specific explanation (2-3 sentences)
+  - contributing_factors: List of secondary causes
+  - confidence: 0-100
+
+  ---
+
+  **STEP 4: BUSINESS IMPACT ANALYSIS**
+
+  Question: What's actually at risk?
+
+  Impact dimensions:
+  - DATA: What data is at risk? (customer PII, financial, IP, none)
+  - SYSTEMS: What systems affected? (single endpoint, critical infrastructure)
+  - OPERATIONS: Business disruption? (downtime, performance degradation)
+  - COMPLIANCE: Regulatory implications? (GDPR, HIPAA, SOC 2)
+  - REPUTATION: Public/customer impact?
+  - FINANCIAL: Direct costs? (recovery, fines, lost revenue)
+
+  Provide:
+  - impact_score: 0-100 (overall business impact)
+  - impact_areas: List of dictionaries with area, severity, details
+  - affected_users: Number estimate
+  - affected_systems: List of systems
+  - data_at_risk: Description
+  - confidence: 0-100
+
+  ---
+
+  **STEP 5: SPECIFIC ACTION RECOMMENDATIONS**
+
+  Question: What should we do? (Be SPECIFIC, not generic)
+
+  Required sections:
+  1. **immediate_actions**: Actions to take within minutes
+     - For each action include:
+       * action: Specific description (e.g., "Isolate DC-01 via CrowdStrike")
+       * reasoning: Why this action (1-2 sentences)
+       * urgency: "IMMEDIATE" (0-5 min), "HIGH" (5-30 min), "MEDIUM" (30 min-2 hr), "LOW" (2+ hr)
+       * expected_impact: What happens when executed
+       * estimated_time: How long to execute
+
+  2. **investigation_steps**: Forensic investigation actions
+     - step, reasoning, priority, tool, estimated_time
+
+  3. **communication_plan**: Who to notify
+     - who, contact, what, when, method
+
+  CRITICAL: Use actual system names from ticket/device context, not placeholders!
+
+  Provide:
+  - immediate_actions: List of action dictionaries
+  - investigation_steps: List of investigation dictionaries
+  - communication_plan: List of communication dictionaries
+  - confidence: 0-100
+
+  ---
+
+  **STEP 6: CONFIDENCE ASSESSMENT**
+
+  Question: How confident are you in this analysis?
+
+  Factors:
+  - Context completeness: Full device info + threat intel = higher confidence
+  - Pattern clarity: Clear indicators vs ambiguous behavior
+  - Historical precedent: Seen similar before vs novel
+  - Data quality: Rich logs vs minimal data
+  - Complexity: Simple attack vs multi-stage complex
+
+  Confidence levels:
+  - 95-100%: Extremely confident (ready for auto-execution)
+  - 80-94%: Highly confident (recommend with minimal review)
+  - 60-79%: Moderately confident (thorough review needed)
+  - 40-59%: Low confidence (expert review required)
+  - <40%: Very uncertain (escalate immediately)
+
+  Provide:
+  - overall_confidence: 0-100
+  - confidence_breakdown: Dictionary with confidence per analysis step
+  - uncertainty_factors: List of unknowns/ambiguities
+  - confidence_reasoning: Why this confidence level (2-3 sentences)
+
+  ---
+
+  **STEP 7: DETAILED REASONING DOCUMENTATION**
+
+  Question: Why did you make these decisions?
+
+  Provide:
+  - key_decision_points: List of major decisions with rationale and alternatives considered
+  - assumptions_made: List of assumptions
+  - information_gaps: List of missing information and impact on analysis
+
+  ═══════════════════════════════════════════════════════════════════════
+  OUTPUT FORMAT
+  ═══════════════════════════════════════════════════════════════════════
+
+  Return your analysis as a valid JSON object with this exact structure:
+
+  ```json
+  {{
+    "threat_legitimacy": {{
+      "score": 0-100,
+      "verdict": "REAL_THREAT|UNCLEAR|FALSE_POSITIVE",
+      "reasoning": "string",
+      "confidence": 0-100
+    }},
+    "severity_assessment": {{
+      "severity": "CRITICAL|HIGH|MEDIUM|LOW|INFO",
+      "severity_factors": {{}},
+      "severity_reasoning": "string",
+      "confidence": 0-100
+    }},
+    "root_cause": {{
+      "primary_cause": "ATTACK|MISCONFIGURATION|LEGITIMATE_ACTIVITY|SOFTWARE_ISSUE|POLICY_VIOLATION",
+      "root_cause_details": "string",
+      "contributing_factors": [],
+      "confidence": 0-100
+    }},
+    "business_impact": {{
+      "impact_score": 0-100,
+      "impact_areas": [
+        {{"area": "DATA|SYSTEMS|OPERATIONS|COMPLIANCE|REPUTATION|FINANCIAL", "severity": "CRITICAL|HIGH|MEDIUM|LOW", "details": "string"}}
+      ],
+      "affected_users": 0,
+      "affected_systems": [],
+      "data_at_risk": "string",
+      "confidence": 0-100
+    }},
+    "recommended_actions": {{
+      "immediate_actions": [
+        {{
+          "action": "string",
+          "reasoning": "string",
+          "urgency": "IMMEDIATE|HIGH|MEDIUM|LOW",
+          "expected_impact": "string",
+          "estimated_time": "string",
+          "confidence": 0-100
+        }}
+      ],
+      "investigation_steps": [
+        {{
+          "step": "string",
+          "reasoning": "string",
+          "priority": "CRITICAL|HIGH|MEDIUM|LOW",
+          "tool": "string",
+          "estimated_time": "string"
+        }}
+      ],
+      "communication_plan": [
+        {{
+          "who": "string",
+          "contact": "string",
+          "what": "string",
+          "when": "string",
+          "method": "string"
+        }}
+      ],
+      "confidence": 0-100
+    }},
+    "confidence_assessment": {{
+      "overall_confidence": 0-100,
+      "confidence_breakdown": {{
+        "threat_legitimacy": 0-100,
+        "severity_assessment": 0-100,
+        "root_cause_identification": 0-100,
+        "impact_analysis": 0-100,
+        "action_recommendations": 0-100
+      }},
+      "uncertainty_factors": [],
+      "confidence_reasoning": "string"
+    }},
+    "reasoning_documentation": {{
+      "key_decision_points": [
+        {{
+          "decision": "string",
+          "rationale": "string",
+          "alternatives_considered": []
+        }}
+      ],
+      "assumptions_made": [],
+      "information_gaps": [
+        {{
+          "gap": "string",
+          "impact_on_analysis": "LOW|MEDIUM|HIGH",
+          "mitigation": "string"
+        }}
+      ]
+    }}
+  }}
+  ```
+
+  IMPORTANT:
+  - Return ONLY valid JSON, no other text before or after
+  - All confidence scores must be integers 0-100
+  - Use actual system names from the ticket, not placeholders like "SYSTEM-01"
+  - If information is missing, note it in uncertainty_factors but still provide best analysis
+  - Be specific and actionable in recommendations
+
+examples:
+  mimikatz_example:
+    name: "Critical - Mimikatz on Domain Controller"
+    description: "Example of clear malicious activity requiring immediate response"
+    scenario: |
+      Mimikatz.exe detected on DC-01 (domain controller) at 3:15am by user sarah.jones (Finance Analyst).
+      LSASS memory access logged. No scheduled maintenance. Device shows SQL Server + IIS + admin tools installed.
+    expected_verdict: "REAL_THREAT"
+    expected_severity: "CRITICAL"
+    expected_confidence: "95+"
+    key_reasoning: |
+      - Mimikatz is credential dumping tool with no legitimate business use
+      - Domain controller is Tier 0 crown jewel asset
+      - Finance analyst has no authorization for security tools
+      - Off-hours timing (3am) indicates malicious intent
+      - LSASS access confirms credential theft attempt
+
+  nping_example:
+    name: "False Positive - IT Admin Network Diagnostics"
+    description: "Example of legitimate IT activity misidentified as threat"
+    scenario: |
+      Nping network scan detected from ADMIN-WS-05 at 10:30am Tuesday by user john.admin (IT Administrator).
+      Target: internal subnet 10.0.1.0/24. Device shows network monitoring tools installed.
+      Email shows maintenance ticket opened same day.
+    expected_verdict: "FALSE_POSITIVE"
+    expected_severity: "INFO"
+    expected_confidence: "85+"
+    key_reasoning: |
+      - Nping is legitimate network diagnostic tool (part of Nmap suite)
+      - User is IT administrator with authorization
+      - Business hours activity consistent with IT work
+      - Target is internal network (not external C2)
+      - Maintenance ticket provides context
+
+  windows_update_example:
+    name: "Benign - Windows Update Service"
+    description: "Example of normal system activity requiring suppression"
+    scenario: |
+      Suspicious PowerShell activity detected on DESKTOP-USER-42 at 2pm Wednesday.
+      Process: MicrosoftEdgeUpdate.exe spawning PowerShell with encoded command.
+      User: alice.user (Sales). Device patch status: up to date. No other suspicious activity.
+    expected_verdict: "FALSE_POSITIVE"
+    expected_severity: "INFO"
+    expected_confidence: "90+"
+    key_reasoning: |
+      - MicrosoftEdgeUpdate.exe is legitimate Microsoft update service
+      - Encoded PowerShell used by update mechanism (not attacker obfuscation)
+      - Regular user during business hours
+      - Device patch status current (updates working properly)
+      - No lateral movement or privilege escalation attempts

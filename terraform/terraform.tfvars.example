@@ -1,0 +1,60 @@
+# =============================================================================
+# EVAA Production Deployment - Terraform Variables
+# =============================================================================
+# Copy to terraform.tfvars and fill in your values.
+# NEVER commit terraform.tfvars to version control.
+
+# --- AWS ---
+aws_region  = "us-east-1"
+environment = "production"
+
+# --- Access ---
+# Get your IP: curl -4 ifconfig.me
+allowed_ssh_ips = [
+  "203.0.113.10/32", # Replace with your IP
+]
+
+# Leave empty to require SSH tunnel (recommended).
+# Set to allow direct browser access on port 8000.
+# allowed_app_cidr_blocks = ["203.0.113.10/32"]
+
+ssh_key_name = "evaa-ssh-key"
+
+# --- Compute ---
+instance_type    = "t3a.medium"
+root_volume_size = 100
+
+# --- DynamoDB ---
+dynamodb_table_name        = "SecurityTickets"
+enable_dynamodb_pitr       = true
+enable_deletion_protection = true
+
+# --- Monitoring ---
+enable_cloudwatch_alarms = true
+enable_vpc_flow_logs     = true
+
+# --- LLM ---
+openai_api_key  = "" # Set via TF_VAR_openai_api_key env var or here
+openai_api_base = "https://cyber-analyst-agent.openai.azure.com/openai/v1/"
+
+# --- Proxy / Third-party keys ---
+# Generate token: openssl rand -hex 32
+proxy_internal_token = "" # Set via TF_VAR_proxy_internal_token env var or here
+tavily_api_key       = "" # Set via TF_VAR_tavily_api_key env var
+virustotal_api_key   = "" # Set via TF_VAR_virustotal_api_key env var
+
+# --- Endpoint Central (optional) ---
+# endpoint_central_url       = "https://your-ec-server/api/1.3"
+# endpoint_central_username  = "svc-evaa"
+# endpoint_central_password  = ""
+# endpoint_central_auth_type = "local_authentication"
+
+# --- O365 Email Ingestion (optional) ---
+# o365_tenant_id     = ""
+# o365_client_id     = ""
+# o365_client_secret = ""
+# o365_mailbox       = "mdr_alerts@yourcompany.com"
+# o365_poll_interval = 60
+
+# --- EVAA Auth (optional) ---
+# evaa_auth_token = "" # Set to enable web UI authentication

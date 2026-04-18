@@ -1,0 +1,977 @@
+{% extends "base.html" %}
+
+{% block title %}EVAA - Security Operations Dashboard V2{% endblock %}
+
+{% block meta_description %}EVAA Security Operations Dashboard V2 - Verdict-driven threat detection with ROI metrics{% endblock %}
+
+{% block content %}
+            <!-- Top Bar -->
+            <header class="top-bar">
+                <div class="breadcrumb">
+                    <span>Operations</span>
+                    <span class="breadcrumb-separator">/</span>
+                    <span class="breadcrumb-current">Dashboard</span>
+                </div>
+
+                <div class="top-bar-actions">
+                    <div class="status-indicator" role="status" aria-live="polite">
+                        <span class="status-dot" aria-hidden="true"></span>
+                        <span>All Systems Operational</span>
+                    </div>
+                    <button class="btn" id="btn-refresh" data-testid="refresh-button" aria-label="Refresh dashboard data">
+                        <span aria-hidden="true">&#10227;</span>
+                        <span>Refresh</span>
+                    </button>
+                    <button class="btn btn-primary" id="btn-batch-analyze" data-testid="batch-analyze-button" aria-label="Analyze all unanalyzed tickets">
+                        <span aria-hidden="true">&#9654;</span>
+                        <span>Analyze All</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Content -->
+            <div class="content-wrapper">
+                <!-- Page Header -->
+                <div class="page-header">
+                    <h1 class="page-title">Security Operations Dashboard</h1>
+                    <p class="page-subtitle">Verdict-driven threat detection and incident response</p>
+                </div>
+
+                <!-- ROI Stats Grid -->
+                <section aria-labelledby="roi-stats-heading" data-testid="roi-stats-section">
+                    <h2 id="roi-stats-heading" class="sr-only">Verdict ROI Metrics</h2>
+                    <div class="stats-grid stats-grid--v2" data-testid="roi-stats-grid">
+
+                        <!-- Alert Coverage -->
+                        <div class="stat-card stat-card--coverage animate-in animate-in-1" data-testid="stat-coverage">
+                            <div class="stat-header">
+                                <div>
+                                    <div class="stat-label">Alert Coverage</div>
+                                </div>
+                                <div class="stat-icon stat-icon--coverage" aria-hidden="true">&#9737;</div>
+                            </div>
+                            <div class="stat-value" data-testid="stat-coverage-value">
+                                {% if verdict_stats and verdict_stats.coverage_pct is defined %}
+                                    {{ verdict_stats.coverage_pct|round(0)|int }}%
+                                {% else %}
+                                    0%
+                                {% endif %}
+                            </div>
+                            <div class="stat-change">
+                                <span>
+                                    {% if verdict_stats %}
+                                        {{ verdict_stats.total_processed|default(0) }} of {{ verdict_stats.total_tickets|default(0) }} alerts processed
+                                    {% else %}
+                                        No data available
+                                    {% endif %}
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- False Positives Caught -->
+                        <div class="stat-card stat-card--fps-caught animate-in animate-in-2" data-testid="stat-fps-caught">
+                            <div class="stat-header">
+                                <div>
+                                    <div class="stat-label">False Positives Caught</div>
+                                </div>
+                                <div class="stat-icon stat-icon--success" aria-hidden="true">&#10003;</div>
+                            </div>
+                            <div class="stat-value" data-testid="stat-fps-caught-value">
+                                {{ verdict_stats.fps_caught|default(0) if verdict_stats else 0 }}
+                            </div>
+                            <div class="stat-change positive">
+                                <span>dismissed as noise with documented reasoning</span>
+                            </div>
+                        </div>
+
+                        <!-- Threats Found in Noise -->
+                        <div class="stat-card stat-card--threats-in-noise animate-in animate-in-3" data-testid="stat-threats-noise">
+                            <div class="stat-header">
+                                <div>
+                                    <div class="stat-label">Threats Found in Noise</div>
+                                </div>
+                                <div class="stat-icon stat-icon--critical" aria-hidden="true">&#9888;</div>
+                            </div>
+                            <div class="stat-value" data-testid="stat-threats-noise-value">
+                                {{ verdict_stats.threats_in_noise|default(0) if verdict_stats else 0 }}
+                            </div>
+                            <div class="stat-change">
+                                <span>real threats discovered in medium/low alerts</span>
+                            </div>
+                        </div>
+
+                        <!-- Avg Processing Time -->
+                        <div class="stat-card stat-card--processing-time animate-in animate-in-4" data-testid="stat-processing-time">
+                            <div class="stat-header">
+                                <div>
+                                    <div class="stat-label">Avg Processing Time</div>
+                                </div>
+                                <div class="stat-icon" aria-hidden="true">&#9202;</div>
+                            </div>
+                            <div class="stat-value" data-testid="stat-processing-time-value">
+                                {% if verdict_stats and verdict_stats.avg_processing_time_sec is defined and verdict_stats.avg_processing_time_sec > 0 %}
+                                    {{ verdict_stats.avg_processing_time_sec|round(1) }}s
+                                {% else %}
+                                    0s
+                                {% endif %}
+                            </div>
+                            <div class="stat-change">
+                                <span>per ticket average</span>
+                            </div>
+                        </div>
+
+                        <!-- Verdict Accuracy -->
+                        <div class="stat-card stat-card--accuracy animate-in animate-in-5" data-testid="stat-accuracy"
+                             {% if verdict_stats and verdict_stats.verdict_accuracy and verdict_stats.verdict_accuracy.total_feedback >= 10 %}
+                                 {% if verdict_stats.verdict_accuracy.accuracy_pct >= 85 %}
+                                     data-accuracy-tier="high"
+                                 {% elif verdict_stats.verdict_accuracy.accuracy_pct >= 70 %}
+                                     data-accuracy-tier="medium"
+                                 {% else %}
+                                     data-accuracy-tier="low"
+                                 {% endif %}
+                             {% else %}
+                                 data-accuracy-tier="pending"
+                             {% endif %}>
+                            <div class="stat-header">
+                                <div>
+                                    <div class="stat-label">Verdict Accuracy</div>
+                                </div>
+                                <div class="stat-icon stat-icon--accuracy" aria-hidden="true">&#9673;</div>
+                            </div>
+                            <div class="stat-value" data-testid="stat-accuracy-value">
+                                {% if verdict_stats and verdict_stats.verdict_accuracy and verdict_stats.verdict_accuracy.total_feedback >= 10 %}
+                                    {{ verdict_stats.verdict_accuracy.accuracy_pct|round(0)|int }}%
+                                {% else %}
+                                    --
+                                {% endif %}
+                            </div>
+                            <div class="stat-change">
+                                <span>
+                                    {% if verdict_stats and verdict_stats.verdict_accuracy and verdict_stats.verdict_accuracy.total_feedback >= 10 %}
+                                        analyst agreement rate ({{ verdict_stats.verdict_accuracy.total_feedback }} reviews)
+                                    {% else %}
+                                        Collecting feedback...
+                                    {% endif %}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Verdict Breakdown Section -->
+                <section aria-labelledby="verdict-breakdown-heading" data-testid="verdict-breakdown-section">
+                    <h2 id="verdict-breakdown-heading" class="section-heading--v2">Verdict Breakdown</h2>
+                    <div class="charts-grid--v2" data-testid="charts-grid">
+
+                        <!-- Verdict Distribution (Donut) -->
+                        <div class="chart-card--v2 animate-in animate-in-1" data-testid="verdict-distribution-chart">
+                            <h3 class="chart-title--v2">Verdict Distribution</h3>
+                            {% set vs = verdict_stats if verdict_stats else {} %}
+                            {% set verdicts = vs.get('verdicts', {}) if vs else {} %}
+                            {% set tp = verdicts.get('true_positive', 0) if verdicts else 0 %}
+                            {% set fp = verdicts.get('false_positive', 0) if verdicts else 0 %}
+                            {% set benign = verdicts.get('benign_activity', 0) if verdicts else 0 %}
+                            {% set needs_inv = verdicts.get('needs_investigation', 0) if verdicts else 0 %}
+                            {% set total_verdicts = tp + fp + benign + needs_inv %}
+
+                            {% if total_verdicts > 0 %}
+                            <div class="donut-container" data-testid="donut-chart"
+                                 data-tp="{{ tp }}" data-fp="{{ fp }}"
+                                 data-benign="{{ benign }}" data-needs-inv="{{ needs_inv }}"
+                                 data-total="{{ total_verdicts }}"
+                                 role="img" aria-label="Verdict distribution: {{ tp }} true positives, {{ fp }} false positives, {{ benign }} benign, {{ needs_inv }} needs investigation">
+                                <div class="donut-ring" id="donut-ring"></div>
+                                <div class="donut-center">
+                                    <span class="donut-center-value">{{ total_verdicts }}</span>
+                                    <span class="donut-center-label">Total</span>
+                                </div>
+                            </div>
+                            <div class="donut-legend" data-testid="donut-legend">
+                                <div class="legend-item">
+                                    <span class="legend-dot legend-dot--tp" aria-hidden="true"></span>
+                                    <span class="legend-label">True Positive</span>
+                                    <span class="legend-value">{{ tp }}</span>
+                                    <span class="legend-pct">({{ ((tp / total_verdicts) * 100)|round(0)|int }}%)</span>
+                                </div>
+                                <div class="legend-item">
+                                    <span class="legend-dot legend-dot--fp" aria-hidden="true"></span>
+                                    <span class="legend-label">False Positive</span>
+                                    <span class="legend-value">{{ fp }}</span>
+                                    <span class="legend-pct">({{ ((fp / total_verdicts) * 100)|round(0)|int }}%)</span>
+                                </div>
+                                <div class="legend-item">
+                                    <span class="legend-dot legend-dot--benign" aria-hidden="true"></span>
+                                    <span class="legend-label">Benign Activity</span>
+                                    <span class="legend-value">{{ benign }}</span>
+                                    <span class="legend-pct">({{ ((benign / total_verdicts) * 100)|round(0)|int }}%)</span>
+                                </div>
+                                <div class="legend-item">
+                                    <span class="legend-dot legend-dot--needs-inv" aria-hidden="true"></span>
+                                    <span class="legend-label">Needs Investigation</span>
+                                    <span class="legend-value">{{ needs_inv }}</span>
+                                    <span class="legend-pct">({{ ((needs_inv / total_verdicts) * 100)|round(0)|int }}%)</span>
+                                </div>
+                            </div>
+                            {% else %}
+                            <div class="empty-state-inline">
+                                <div class="empty-icon" aria-hidden="true">&#9711;</div>
+                                <div>
+                                    <div class="empty-title">No verdicts yet</div>
+                                    <div class="empty-hint">Run analysis on tickets to generate verdict data.</div>
+                                </div>
+                            </div>
+                            {% endif %}
+                        </div>
+
+                        <!-- Confidence Distribution (Bar Chart) -->
+                        <div class="chart-card--v2 animate-in animate-in-2" data-testid="confidence-distribution-chart">
+                            <h3 class="chart-title--v2">Confidence Distribution</h3>
+                            {% set conf_dist = verdict_stats.confidence_distribution if verdict_stats and verdict_stats.confidence_distribution else {} %}
+                            {% set conf_0_24 = conf_dist.get('0-24', 0) if conf_dist else 0 %}
+                            {% set conf_25_49 = conf_dist.get('25-49', 0) if conf_dist else 0 %}
+                            {% set conf_50_74 = conf_dist.get('50-74', 0) if conf_dist else 0 %}
+                            {% set conf_75_89 = conf_dist.get('75-89', 0) if conf_dist else 0 %}
+                            {% set conf_90_100 = conf_dist.get('90-100', 0) if conf_dist else 0 %}
+                            {% set conf_max = [conf_0_24, conf_25_49, conf_50_74, conf_75_89, conf_90_100]|max %}
+                            {% set has_conf_data = (conf_0_24 + conf_25_49 + conf_50_74 + conf_75_89 + conf_90_100) > 0 %}
+
+                            {% if has_conf_data %}
+                            <div class="bar-chart--v2" data-testid="confidence-bars"
+                                 role="img" aria-label="Confidence distribution across 5 bands">
+                                <div class="bar-row--v2">
+                                    <span class="bar-label--v2">90-100</span>
+                                    <div class="bar-track--v2">
+                                        <div class="bar-fill--v2 bar-fill--conf-high"
+                                             style="width: {{ ((conf_90_100 / conf_max) * 100)|round(0)|int if conf_max > 0 else 0 }}%"
+                                             data-testid="bar-90-100"></div>
+                                    </div>
+                                    <span class="bar-count--v2">{{ conf_90_100 }}</span>
+                                </div>
+                                <div class="bar-row--v2">
+                                    <span class="bar-label--v2">75-89</span>
+                                    <div class="bar-track--v2">
+                                        <div class="bar-fill--v2 bar-fill--conf-good"
+                                             style="width: {{ ((conf_75_89 / conf_max) * 100)|round(0)|int if conf_max > 0 else 0 }}%"
+                                             data-testid="bar-75-89"></div>
+                                    </div>
+                                    <span class="bar-count--v2">{{ conf_75_89 }}</span>
+                                </div>
+                                <div class="bar-row--v2">
+                                    <span class="bar-label--v2">50-74</span>
+                                    <div class="bar-track--v2">
+                                        <div class="bar-fill--v2 bar-fill--conf-mid"
+                                             style="width: {{ ((conf_50_74 / conf_max) * 100)|round(0)|int if conf_max > 0 else 0 }}%"
+                                             data-testid="bar-50-74"></div>
+                                    </div>
+                                    <span class="bar-count--v2">{{ conf_50_74 }}</span>
+                                </div>
+                                <div class="bar-row--v2">
+                                    <span class="bar-label--v2">25-49</span>
+                                    <div class="bar-track--v2">
+                                        <div class="bar-fill--v2 bar-fill--conf-low"
+                                             style="width: {{ ((conf_25_49 / conf_max) * 100)|round(0)|int if conf_max > 0 else 0 }}%"
+                                             data-testid="bar-25-49"></div>
+                                    </div>
+                                    <span class="bar-count--v2">{{ conf_25_49 }}</span>
+                                </div>
+                                <div class="bar-row--v2">
+                                    <span class="bar-label--v2">0-24</span>
+                                    <div class="bar-track--v2">
+                                        <div class="bar-fill--v2 bar-fill--conf-none"
+                                             style="width: {{ ((conf_0_24 / conf_max) * 100)|round(0)|int if conf_max > 0 else 0 }}%"
+                                             data-testid="bar-0-24"></div>
+                                    </div>
+                                    <span class="bar-count--v2">{{ conf_0_24 }}</span>
+                                </div>
+                            </div>
+                            {% else %}
+                            <div class="empty-state-inline">
+                                <div class="empty-icon" aria-hidden="true">&#9592;</div>
+                                <div>
+                                    <div class="empty-title">No confidence data</div>
+                                    <div class="empty-hint">Confidence scores will appear after tickets are analyzed.</div>
+                                </div>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Severity Distribution -->
+                <section aria-labelledby="severity-dist-heading" data-testid="severity-distribution-section">
+                    <h2 id="severity-dist-heading" class="section-heading--v2">Severity Distribution</h2>
+                    <div class="chart-card--v2 chart-card--full animate-in animate-in-3" data-testid="severity-distribution-chart">
+                        {% set sev_dist = verdict_stats.severity_distribution if verdict_stats and verdict_stats.severity_distribution else {} %}
+                        {% set sev_critical = sev_dist.get('CRITICAL', sev_dist.get('critical', 0)) if sev_dist else 0 %}
+                        {% set sev_high = sev_dist.get('HIGH', sev_dist.get('high', 0)) if sev_dist else 0 %}
+                        {% set sev_medium = sev_dist.get('MEDIUM', sev_dist.get('medium', 0)) if sev_dist else 0 %}
+                        {% set sev_low = sev_dist.get('LOW', sev_dist.get('low', 0)) if sev_dist else 0 %}
+                        {% set sev_info = sev_dist.get('INFO', sev_dist.get('info', 0)) if sev_dist else 0 %}
+                        {% set sev_max = [sev_critical, sev_high, sev_medium, sev_low, sev_info, 1]|max %}
+
+                        <div class="bar-chart--v2 bar-chart--severity" data-testid="severity-bars"
+                             role="img" aria-label="Severity distribution: {{ sev_critical }} critical, {{ sev_high }} high, {{ sev_medium }} medium, {{ sev_low }} low, {{ sev_info }} info">
+                            <div class="bar-row--v2">
+                                <span class="bar-label--v2 bar-label--severity">CRITICAL</span>
+                                <div class="bar-track--v2">
+                                    <div class="bar-fill--v2 bar-fill--critical"
+                                         style="width: {{ ((sev_critical / sev_max) * 100)|round(0)|int }}%"></div>
+                                </div>
+                                <span class="bar-count--v2">{{ sev_critical }}</span>
+                            </div>
+                            <div class="bar-row--v2">
+                                <span class="bar-label--v2 bar-label--severity">HIGH</span>
+                                <div class="bar-track--v2">
+                                    <div class="bar-fill--v2 bar-fill--high"
+                                         style="width: {{ ((sev_high / sev_max) * 100)|round(0)|int }}%"></div>
+                                </div>
+                                <span class="bar-count--v2">{{ sev_high }}</span>
+                            </div>
+                            <div class="bar-row--v2">
+                                <span class="bar-label--v2 bar-label--severity">MEDIUM</span>
+                                <div class="bar-track--v2">
+                                    <div class="bar-fill--v2 bar-fill--medium"
+                                         style="width: {{ ((sev_medium / sev_max) * 100)|round(0)|int }}%"></div>
+                                </div>
+                                <span class="bar-count--v2">{{ sev_medium }}</span>
+                            </div>
+                            <div class="bar-row--v2">
+                                <span class="bar-label--v2 bar-label--severity">LOW</span>
+                                <div class="bar-track--v2">
+                                    <div class="bar-fill--v2 bar-fill--low"
+                                         style="width: {{ ((sev_low / sev_max) * 100)|round(0)|int }}%"></div>
+                                </div>
+                                <span class="bar-count--v2">{{ sev_low }}</span>
+                            </div>
+                            <div class="bar-row--v2">
+                                <span class="bar-label--v2 bar-label--severity">INFO</span>
+                                <div class="bar-track--v2">
+                                    <div class="bar-fill--v2 bar-fill--info"
+                                         style="width: {{ ((sev_info / sev_max) * 100)|round(0)|int }}%"></div>
+                                </div>
+                                <span class="bar-count--v2">{{ sev_info }}</span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Insights Grid -->
+                <section class="insights-grid" aria-labelledby="insights-heading">
+                    <h2 id="insights-heading" class="sr-only">Security Insights</h2>
+
+                    <!-- Threat Trend Timeline -->
+                    <div class="insight-card" data-testid="insight-trend">
+                        <div class="insight-header">
+                            <h3 class="insight-title">Threat Trend</h3>
+                            <div class="insight-toggle" role="radiogroup" aria-label="Time range">
+                                <button class="insight-toggle-btn active" data-days="7" aria-checked="true">7d</button>
+                                <button class="insight-toggle-btn" data-days="30" aria-checked="false">30d</button>
+                            </div>
+                        </div>
+                        <div class="insight-chart" style="height: 200px;">
+                            <canvas id="chart-trend"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Top Threat Types -->
+                    <div class="insight-card" data-testid="insight-threats">
+                        <div class="insight-header">
+                            <h3 class="insight-title">Top Threat Types</h3>
+                        </div>
+                        <div class="insight-chart" style="height: 200px;">
+                            <canvas id="chart-threats"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- SLA Compliance -->
+                    <div class="insight-card" data-testid="insight-sla">
+                        <div class="insight-header">
+                            <h3 class="insight-title">SLA Compliance</h3>
+                        </div>
+                        <div class="insight-chart insight-chart--gauge" style="height: 200px;">
+                            <canvas id="chart-sla"></canvas>
+                            <div class="sla-label" id="sla-label"></div>
+                        </div>
+                    </div>
+
+                    <!-- Device Risk -->
+                    <div class="insight-card" data-testid="insight-devices">
+                        <div class="insight-header">
+                            <h3 class="insight-title">Device Risk</h3>
+                        </div>
+                        <div class="device-risk-grid" id="device-risk-grid">
+                            <div class="insight-empty">Loading...</div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Ticket List Section -->
+                <section aria-labelledby="tickets-heading" data-testid="ticket-list-section">
+                    <h2 id="tickets-heading" class="section-heading--v2">Tickets</h2>
+
+                    <!-- Filters -->
+                    <div class="ticket-filters" role="toolbar" aria-label="Ticket filters">
+                        <div class="filter-group" role="radiogroup" aria-label="Filter by severity">
+                            <button class="filter-chip active" role="radio" aria-checked="true" data-filter="severity" data-value="all">All</button>
+                            <button class="filter-chip" role="radio" aria-checked="false" data-filter="severity" data-value="critical">Critical</button>
+                            <button class="filter-chip" role="radio" aria-checked="false" data-filter="severity" data-value="high">High</button>
+                            <button class="filter-chip" role="radio" aria-checked="false" data-filter="severity" data-value="medium">Medium</button>
+                            <button class="filter-chip" role="radio" aria-checked="false" data-filter="severity" data-value="low">Low</button>
+                        </div>
+
+                        <div class="filter-group" role="radiogroup" aria-label="Filter by status">
+                            <button class="filter-chip active" role="radio" aria-checked="true" data-filter="status" data-value="all">All</button>
+                            <button class="filter-chip" role="radio" aria-checked="false" data-filter="status" data-value="unassigned">Unassigned</button>
+                            <button class="filter-chip" role="radio" aria-checked="false" data-filter="status" data-value="in_progress">In Progress</button>
+                            <button class="filter-chip" role="radio" aria-checked="false" data-filter="status" data-value="resolved">Resolved</button>
+                        </div>
+
+                        <div class="filter-group" role="radiogroup" aria-label="Filter by verdict">
+                            <button class="filter-chip active" role="radio" aria-checked="true" data-filter="verdict" data-value="all">All</button>
+                            <button class="filter-chip" role="radio" aria-checked="false" data-filter="verdict" data-value="true_positive">True Positive</button>
+                            <button class="filter-chip" role="radio" aria-checked="false" data-filter="verdict" data-value="false_positive">False Positive</button>
+                            <button class="filter-chip" role="radio" aria-checked="false" data-filter="verdict" data-value="benign_activity">Benign</button>
+                            <button class="filter-chip" role="radio" aria-checked="false" data-filter="verdict" data-value="needs_investigation">Needs Inv.</button>
+                        </div>
+
+                        <div class="search-box" role="search">
+                            <label for="ticket-search" class="sr-only">Search tickets</label>
+                            <span class="search-icon" aria-hidden="true">&#8981;</span>
+                            <input type="search" id="ticket-search" class="search-input"
+                                   placeholder="Search tickets by ID, IOC, or description..."
+                                   aria-label="Search tickets by ID, IOC, or description"
+                                   autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+                        </div>
+                    </div>
+
+                    <!-- Ticket Count -->
+                    <div class="ticket-count" id="ticket-count" aria-live="polite"></div>
+
+                    <!-- Ticket List -->
+                    <div class="ticket-list animate-in animate-in-5" data-testid="ticket-list">
+                        {% for ticket in tickets %}
+                        {% set t_verdict = ticket._verdict|default('')|lower %}
+                        <a href="/ticket/{{ ticket.case_number }}"
+                           class="ticket-item"
+                           data-case="{{ ticket.case_number }}"
+                           data-severity="{{ ticket.severity|lower if ticket.severity else 'info' }}"
+                           data-status="{{ ticket.status|lower if ticket.status else '' }}"
+                           data-analyzed="{{ 'true' if ticket._analyzed else 'false' }}"
+                           data-verdict="{{ t_verdict }}"
+                           data-testid="ticket-item-{{ ticket.case_number }}"
+                           style="--ticket-color: var(--color-{{ ticket.severity|lower if ticket.severity else 'info' }})"
+                           aria-label="Ticket #{{ ticket.case_number }}: {{ ticket.title }}{% if ticket.severity %}, {{ ticket.severity }} severity{% endif %}{% if t_verdict %}, verdict: {{ t_verdict|replace('_', ' ') }}{% endif %}">
+                            <div class="severity-badge severity-{{ ticket.severity|lower if ticket.severity else 'info' }}">{{ ticket.severity|default('Unknown') }}</div>
+                            <div class="ticket-main">
+                                <div class="ticket-title">
+                                    <span class="ticket-id">#{{ ticket.case_number|default('N/A') }}</span>
+                                    <span>{{ ticket.title|default('Untitled') }}</span>
+                                    {% if t_verdict == 'true_positive' %}
+                                    <span class="verdict-badge verdict-badge--tp" data-testid="verdict-badge">TP</span>
+                                    {% elif t_verdict == 'false_positive' %}
+                                    <span class="verdict-badge verdict-badge--fp" data-testid="verdict-badge">FP</span>
+                                    {% elif t_verdict == 'benign_activity' %}
+                                    <span class="verdict-badge verdict-badge--benign" data-testid="verdict-badge">BENIGN</span>
+                                    {% elif t_verdict == 'needs_investigation' %}
+                                    <span class="verdict-badge verdict-badge--needs-inv" data-testid="verdict-badge">NEEDS INV</span>
+                                    {% elif ticket._analyzed %}
+                                    <span class="verdict-badge verdict-badge--pending" data-testid="verdict-badge">PENDING</span>
+                                    {% endif %}
+                                </div>
+                                <div class="ticket-description">
+                                    {{ (ticket.details|default(''))|truncate(200) }}
+                                </div>
+                                <div class="ticket-meta">
+                                    {% if ticket._device %}
+                                    <span class="ticket-tag"><span aria-hidden="true">&#128421;</span> {{ ticket._device }}</span>
+                                    {% endif %}
+                                    {% if ticket._ioc_count %}
+                                    <span class="ticket-tag"><span aria-hidden="true">&#128269;</span> {{ ticket._ioc_count }} IOC{{ 's' if ticket._ioc_count != 1 else '' }}</span>
+                                    {% endif %}
+                                    {% if ticket._mitre_first %}
+                                    <span class="ticket-tag"><span aria-hidden="true">&#127919;</span> {{ ticket._mitre_first }}</span>
+                                    {% endif %}
+                                    {% if not ticket._analyzed %}
+                                    <span class="ticket-tag ticket-tag--warning"><span aria-hidden="true">&#9888;</span> Not analyzed</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="ticket-actions">
+                                {% if not ticket._analyzed %}
+                                <button class="btn btn-analyze"
+                                        onclick="event.stopPropagation(); event.preventDefault(); window.dashboardV2.analyzeTicket('{{ ticket.case_number }}', this);"
+                                        aria-label="Run AI analysis on ticket #{{ ticket.case_number }}">
+                                    <span class="analyze-icon" aria-hidden="true">&#9654;</span>
+                                    <span class="analyze-text">Analyze</span>
+                                </button>
+                                {% else %}
+                                <button class="btn btn-reanalyze"
+                                        onclick="event.stopPropagation(); event.preventDefault(); window.dashboardV2.analyzeTicket('{{ ticket.case_number }}', this);"
+                                        aria-label="Re-run AI analysis on ticket #{{ ticket.case_number }}">
+                                    <span class="analyze-icon" aria-hidden="true">&#10227;</span>
+                                    <span class="analyze-text">Re-analyze</span>
+                                </button>
+                                {% endif %}
+                            </div>
+                            <div class="ticket-time">
+                                <span class="ticket-time-value">{{ ticket.created_at|default(ticket.created|default('')) }}</span>
+                                <span class="ticket-time-label">Created</span>
+                            </div>
+                        </a>
+                        {% endfor %}
+
+                        {% if not tickets %}
+                        <div class="empty-state">
+                            <div class="empty-state-icon" aria-hidden="true">&#128269;</div>
+                            <h3 class="empty-state-title">No tickets found</h3>
+                            <p class="empty-state-message">All caught up! No security tickets to review.</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                </section>
+            </div>
+
+            {# ── Cost/ROI Widget ──────────────────────────── #}
+            <section class="dashboard-widgets" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem;padding:0 1.5rem 1rem;">
+                <div class="cost-widget" id="cost-widget" style="background:var(--card-bg,#1a1f2e);border-radius:8px;padding:1rem;border:1px solid rgba(255,255,255,0.08);">
+                    <div style="font-size:0.85rem;color:var(--text-secondary,#a0a0b0);margin-bottom:0.5rem;">Weekly ROI</div>
+                    <div id="cost-roi-value" style="font-size:1.5rem;font-weight:700;color:#22c55e;">--</div>
+                    <div id="cost-detail" style="font-size:0.8rem;color:var(--text-secondary,#a0a0b0);margin-top:0.25rem;">Loading...</div>
+                </div>
+                <div class="cost-widget" id="hours-widget" style="background:var(--card-bg,#1a1f2e);border-radius:8px;padding:1rem;border:1px solid rgba(255,255,255,0.08);">
+                    <div style="font-size:0.85rem;color:var(--text-secondary,#a0a0b0);margin-bottom:0.5rem;">Hours Saved</div>
+                    <div id="hours-saved-value" style="font-size:1.5rem;font-weight:700;color:#6366f1;">--</div>
+                    <div id="hours-detail" style="font-size:0.8rem;color:var(--text-secondary,#a0a0b0);margin-top:0.25rem;">Loading...</div>
+                </div>
+                <div class="cost-widget" id="risk-devices-widget" style="background:var(--card-bg,#1a1f2e);border-radius:8px;padding:1rem;border:1px solid rgba(255,255,255,0.08);">
+                    <div style="font-size:0.85rem;color:var(--text-secondary,#a0a0b0);margin-bottom:0.5rem;">High-Risk Devices</div>
+                    <div id="risk-devices-count" style="font-size:1.5rem;font-weight:700;color:#ef4444;">--</div>
+                    <div id="risk-devices-list" style="font-size:0.8rem;color:var(--text-secondary,#a0a0b0);margin-top:0.25rem;">Loading...</div>
+                </div>
+            </section>
+
+<style>
+/* ========================================================================
+   Dashboard V2 - Inline Styles
+   Extends the core evaa-redesign.css design system
+   ======================================================================== */
+
+/* --- ROI Stats Grid: 5-column layout --- */
+.stats-grid--v2 {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: var(--spacing-lg);
+    margin-bottom: var(--spacing-xl);
+}
+
+@media (max-width: 1400px) {
+    .stats-grid--v2 {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+
+@media (max-width: 900px) {
+    .stats-grid--v2 {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 640px) {
+    .stats-grid--v2 {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* --- Stat Card Glow Variants --- */
+
+/* Coverage: accent blue glow */
+.stat-card--coverage {
+    border-color: rgba(99, 179, 237, 0.25);
+}
+.stat-card--coverage::before {
+    background: linear-gradient(90deg, var(--color-accent) 0%, var(--color-accent-bright) 100%);
+}
+.stat-card--coverage:hover {
+    box-shadow: 0 0 20px rgba(99, 179, 237, 0.15), var(--shadow-md);
+}
+.stat-icon--coverage {
+    background: var(--color-accent-glow);
+    color: var(--color-accent-bright);
+}
+
+/* FPs Caught: green glow */
+.stat-card--fps-caught {
+    border-color: rgba(107, 207, 127, 0.2);
+}
+.stat-card--fps-caught::before {
+    background: linear-gradient(90deg, var(--color-low) 0%, #48bb78 100%);
+}
+.stat-card--fps-caught:hover {
+    box-shadow: 0 0 20px rgba(107, 207, 127, 0.15), var(--shadow-md);
+}
+
+/* Threats in Noise: critical red glow */
+.stat-card--threats-in-noise {
+    border-color: rgba(255, 59, 87, 0.2);
+}
+.stat-card--threats-in-noise::before {
+    background: linear-gradient(90deg, var(--color-critical) 0%, #ff6b81 100%);
+}
+.stat-card--threats-in-noise:hover {
+    box-shadow: 0 0 20px rgba(255, 59, 87, 0.15), var(--shadow-md);
+}
+.stat-icon--critical {
+    background: var(--color-critical-glow);
+    color: var(--color-critical);
+}
+
+/* Processing Time: blue */
+.stat-card--processing-time {
+    border-color: rgba(99, 179, 237, 0.2);
+}
+.stat-card--processing-time::before {
+    background: linear-gradient(90deg, var(--color-accent) 0%, var(--color-info) 100%);
+}
+.stat-card--processing-time:hover {
+    box-shadow: 0 0 20px rgba(99, 179, 237, 0.12), var(--shadow-md);
+}
+
+/* Accuracy: color depends on data-accuracy-tier attribute */
+.stat-card--accuracy[data-accuracy-tier="high"] {
+    border-color: rgba(107, 207, 127, 0.2);
+}
+.stat-card--accuracy[data-accuracy-tier="high"]::before {
+    background: linear-gradient(90deg, var(--color-low) 0%, #48bb78 100%);
+}
+.stat-card--accuracy[data-accuracy-tier="high"]:hover {
+    box-shadow: 0 0 20px rgba(107, 207, 127, 0.15), var(--shadow-md);
+}
+.stat-card--accuracy[data-accuracy-tier="high"] .stat-icon--accuracy {
+    background: rgba(107, 207, 127, 0.15);
+    color: var(--color-low);
+}
+
+.stat-card--accuracy[data-accuracy-tier="medium"] {
+    border-color: rgba(229, 194, 51, 0.2);
+}
+.stat-card--accuracy[data-accuracy-tier="medium"]::before {
+    background: linear-gradient(90deg, var(--color-medium) 0%, #f6e05e 100%);
+}
+.stat-card--accuracy[data-accuracy-tier="medium"]:hover {
+    box-shadow: 0 0 20px rgba(229, 194, 51, 0.12), var(--shadow-md);
+}
+.stat-card--accuracy[data-accuracy-tier="medium"] .stat-icon--accuracy {
+    background: rgba(229, 194, 51, 0.25);
+    color: var(--color-medium);
+}
+
+.stat-card--accuracy[data-accuracy-tier="low"] {
+    border-color: rgba(255, 59, 87, 0.2);
+}
+.stat-card--accuracy[data-accuracy-tier="low"]::before {
+    background: linear-gradient(90deg, var(--color-critical) 0%, #ff6b81 100%);
+}
+.stat-card--accuracy[data-accuracy-tier="low"]:hover {
+    box-shadow: 0 0 20px rgba(255, 59, 87, 0.15), var(--shadow-md);
+}
+.stat-card--accuracy[data-accuracy-tier="low"] .stat-icon--accuracy {
+    background: var(--color-critical-glow);
+    color: var(--color-critical);
+}
+
+.stat-card--accuracy[data-accuracy-tier="pending"] .stat-icon--accuracy {
+    background: rgba(125, 138, 154, 0.15);
+    color: var(--color-text-muted);
+}
+
+/* --- Section Headings --- */
+.section-heading--v2 {
+    font-family: var(--font-display);
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--color-text-primary);
+    margin-bottom: var(--spacing-lg);
+    padding-bottom: var(--spacing-sm);
+    border-bottom: 1px solid var(--color-border);
+    letter-spacing: -0.01em;
+}
+
+/* --- Charts Grid (two-column) --- */
+.charts-grid--v2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--spacing-lg);
+    margin-bottom: var(--spacing-xl);
+}
+
+@media (max-width: 900px) {
+    .charts-grid--v2 {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* --- Chart Card --- */
+.chart-card--v2 {
+    background: var(--color-bg-secondary);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-xl);
+    padding: var(--spacing-xl);
+}
+
+.chart-card--full {
+    margin-bottom: var(--spacing-xl);
+}
+
+.chart-title--v2 {
+    font-family: var(--font-display);
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--color-text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-bottom: var(--spacing-lg);
+}
+
+/* --- Donut Chart (CSS-only) --- */
+.donut-container {
+    position: relative;
+    width: 180px;
+    height: 180px;
+    margin: 0 auto var(--spacing-lg);
+}
+
+.donut-ring {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background: var(--color-bg-elevated);
+    background: conic-gradient(
+        var(--color-critical) 0deg 0deg,
+        var(--color-low) 0deg 0deg,
+        var(--color-info) 0deg 0deg,
+        var(--color-medium) 0deg 360deg
+    );
+    -webkit-mask: radial-gradient(circle, transparent 55%, black 56%);
+    mask: radial-gradient(circle, transparent 55%, black 56%);
+}
+
+.donut-center {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.donut-center-value {
+    font-family: var(--font-display);
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--color-text-primary);
+    line-height: 1;
+}
+
+.donut-center-label {
+    font-size: 11px;
+    color: var(--color-text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-top: 4px;
+}
+
+/* --- Donut Legend --- */
+.donut-legend {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+}
+
+.legend-item {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    font-size: 13px;
+    color: var(--color-text-secondary);
+}
+
+.legend-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.legend-dot--tp { background: var(--color-critical); }
+.legend-dot--fp { background: var(--color-low); }
+.legend-dot--benign { background: var(--color-info); }
+.legend-dot--needs-inv { background: var(--color-medium); }
+
+.legend-label {
+    flex: 1;
+}
+
+.legend-value {
+    font-family: var(--font-mono);
+    font-weight: 600;
+    color: var(--color-text-primary);
+    font-size: 13px;
+}
+
+.legend-pct {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--color-text-muted);
+    min-width: 40px;
+}
+
+/* --- Horizontal Bar Chart --- */
+.bar-chart--v2 {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+}
+
+.bar-chart--severity {
+    /* slightly tighter spacing for severity bars */
+    gap: var(--spacing-sm);
+}
+
+.bar-row--v2 {
+    display: grid;
+    grid-template-columns: 70px 1fr 40px;
+    gap: var(--spacing-sm);
+    align-items: center;
+}
+
+.bar-label--v2 {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--color-text-muted);
+    text-align: right;
+}
+
+.bar-label--severity {
+    font-weight: 600;
+    font-size: 11px;
+    letter-spacing: 0.04em;
+}
+
+.bar-track--v2 {
+    height: 24px;
+    background: var(--color-bg-tertiary);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    position: relative;
+}
+
+.bar-fill--v2 {
+    height: 100%;
+    border-radius: var(--radius-sm);
+    transition: width 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+    min-width: 2px;
+}
+
+/* Confidence bar colors */
+.bar-fill--conf-high { background: var(--color-low); }
+.bar-fill--conf-good { background: var(--color-accent); }
+.bar-fill--conf-mid { background: var(--color-medium); }
+.bar-fill--conf-low { background: var(--color-high); }
+.bar-fill--conf-none { background: var(--color-critical); }
+
+/* Severity bar colors */
+.bar-fill--critical { background: var(--color-critical); }
+.bar-fill--high { background: var(--color-high); }
+.bar-fill--medium { background: var(--color-medium); }
+.bar-fill--low { background: var(--color-low); }
+.bar-fill--info { background: var(--color-info); }
+
+.bar-count--v2 {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--color-text-primary);
+    text-align: right;
+}
+
+/* --- Verdict Badges --- */
+.verdict-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 7px;
+    border-radius: var(--radius-sm);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    border: 1px solid;
+    line-height: 1.4;
+    vertical-align: middle;
+    margin-left: 4px;
+}
+
+.verdict-badge--tp {
+    background: var(--color-critical-glow);
+    color: var(--color-critical);
+    border-color: rgba(255, 59, 87, 0.4);
+}
+
+.verdict-badge--fp {
+    background: var(--color-low-glow);
+    color: var(--color-low);
+    border-color: rgba(107, 207, 127, 0.4);
+}
+
+.verdict-badge--benign {
+    background: var(--color-info-glow);
+    color: var(--color-info);
+    border-color: rgba(99, 179, 237, 0.4);
+}
+
+.verdict-badge--needs-inv {
+    background: var(--color-medium-glow);
+    color: var(--color-medium);
+    border-color: rgba(229, 194, 51, 0.4);
+}
+
+.verdict-badge--pending {
+    background: rgba(125, 138, 154, 0.1);
+    color: var(--color-text-muted);
+    border-color: rgba(125, 138, 154, 0.3);
+}
+
+/* --- Stat card animate-in for hover bar --- */
+.stat-card--coverage:hover::before,
+.stat-card--fps-caught:hover::before,
+.stat-card--threats-in-noise:hover::before,
+.stat-card--processing-time:hover::before,
+.stat-card--accuracy:hover::before {
+    transform: scaleX(1);
+}
+
+/* --- Print overrides for V2 --- */
+@media print {
+    .stats-grid--v2 {
+        grid-template-columns: repeat(3, 1fr);
+    }
+    .charts-grid--v2 {
+        grid-template-columns: 1fr 1fr;
+    }
+    .verdict-badge {
+        border: 1px solid #666 !important;
+        color: #333 !important;
+        background: #eee !important;
+    }
+}
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/pages/dashboard_v2.js"></script>
+<script src="/static/js/dashboard-charts.js" defer></script>
+{% endblock %}

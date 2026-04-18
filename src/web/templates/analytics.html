@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+
+{% block title %}Analytics - EVAA{% endblock %}
+
+{% block extra_css %}
+<style>
+    .analytics-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(480px, 1fr));
+        gap: 1.5rem;
+        padding: 1.5rem;
+    }
+    .analytics-card {
+        background: var(--card-bg, #1a1f2e);
+        border-radius: 12px;
+        padding: 1.5rem;
+        border: 1px solid var(--border-color, rgba(255,255,255,0.08));
+    }
+    .analytics-card h3 {
+        color: var(--text-primary, #fff);
+        margin: 0 0 1rem;
+        font-size: 1.1rem;
+    }
+    .chart-container {
+        position: relative;
+        height: 300px;
+    }
+    .metric-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+        gap: 1rem;
+    }
+    .metric-card {
+        background: rgba(255,255,255,0.04);
+        border-radius: 8px;
+        padding: 1rem;
+        text-align: center;
+    }
+    .metric-value {
+        font-size: 2rem;
+        font-weight: 700;
+        color: var(--accent-color, #6366f1);
+    }
+    .metric-label {
+        font-size: 0.85rem;
+        color: var(--text-secondary, #a0a0b0);
+        margin-top: 0.25rem;
+    }
+    .page-header {
+        padding: 1.5rem 1.5rem 0;
+    }
+    .page-header h1 {
+        color: var(--text-primary, #fff);
+        font-size: 1.5rem;
+        margin: 0;
+    }
+    .page-header p {
+        color: var(--text-secondary, #a0a0b0);
+        margin: 0.25rem 0 0;
+    }
+    .loading-placeholder {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 200px;
+        color: var(--text-secondary, #a0a0b0);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>AI Analytics</h1>
+    <p>Performance metrics and verdict analysis from EVAA's intelligent analysis engine.</p>
+</div>
+
+<div class="analytics-grid">
+    <!-- Performance Metrics -->
+    <div class="analytics-card" style="grid-column: 1 / -1;">
+        <h3>Performance Overview</h3>
+        <div class="metric-grid" id="performance-metrics">
+            <div class="loading-placeholder">Loading metrics...</div>
+        </div>
+    </div>
+
+    <!-- Confidence Distribution -->
+    <div class="analytics-card">
+        <h3>Confidence Distribution</h3>
+        <div class="chart-container">
+            <canvas id="confidence-chart"></canvas>
+        </div>
+    </div>
+
+    <!-- Verdict Breakdown -->
+    <div class="analytics-card">
+        <h3>Verdict Breakdown</h3>
+        <div class="chart-container">
+            <canvas id="verdict-chart"></canvas>
+        </div>
+    </div>
+
+    <!-- Actions Summary -->
+    <div class="analytics-card" style="grid-column: 1 / -1;">
+        <h3>Recommended Actions</h3>
+        <div class="chart-container">
+            <canvas id="actions-chart"></canvas>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+<script src="/static/js/pages/insights-view.js" defer></script>
+{% endblock %}

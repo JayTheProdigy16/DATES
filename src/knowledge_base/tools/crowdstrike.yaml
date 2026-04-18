@@ -1,0 +1,127 @@
+tool_id: "crowdstrike"
+name: "CrowdStrike Falcon"
+description: "Endpoint Detection and Response (EDR) platform for threat detection, investigation, and response"
+
+access:
+  url: "https://falcon.crowdstrike.com"
+  login_method: "SSO"
+  required_role: "Falcon Analyst"
+
+features:
+  - name: "Detections"
+    description: "View and investigate security detections across endpoints"
+    navigation:
+      - "Activity → Detections"
+    use_cases:
+      - "Investigate malware alerts"
+      - "Review suspicious behavior"
+      - "Triage security incidents"
+
+  - name: "Host Search"
+    description: "Search and investigate individual hosts"
+    navigation:
+      - "Investigate → Host Search"
+    use_cases:
+      - "Find specific endpoint"
+      - "Review host activity timeline"
+      - "Check host sensor status"
+
+  - name: "Process Tree"
+    description: "Visualize process execution chain"
+    navigation:
+      - "Click on detection → View Process Tree"
+    use_cases:
+      - "Trace malware execution"
+      - "Identify parent processes"
+      - "Find infection vector"
+
+  - name: "Network Containment"
+    description: "Isolate hosts from network while maintaining Falcon connectivity"
+    navigation:
+      - "Host details → Actions → Contain"
+    use_cases:
+      - "Stop active threats"
+      - "Prevent lateral movement"
+      - "Isolate for investigation"
+
+  - name: "Real-Time Response (RTR)"
+    description: "Remote shell access to endpoints"
+    navigation:
+      - "Host details → Connect to RTR"
+    use_cases:
+      - "Collect forensic artifacts"
+      - "Run remediation scripts"
+      - "Check system state"
+
+  - name: "IOC Management"
+    description: "Create and manage custom indicators of compromise"
+    navigation:
+      - "Configuration → IOC Management"
+    use_cases:
+      - "Block known malicious hashes"
+      - "Alert on specific domains"
+      - "Create custom detections"
+
+common_tasks:
+  isolate_host:
+    - "Navigate to Investigate → Host Search"
+    - "Search for the hostname"
+    - "Click on the host to open details"
+    - "Click 'Actions' dropdown"
+    - "Select 'Contain'"
+    - "Confirm the containment action"
+    - "Verify status shows 'Contained'"
+
+  investigate_detection:
+    - "Navigate to Activity → Detections"
+    - "Find the detection (use filters or search)"
+    - "Click on the detection row to expand"
+    - "Review: Tactic, Technique, Severity"
+    - "Click 'View Process Tree' for execution chain"
+    - "Check 'Associated Network Events'"
+    - "Export IOCs for documentation"
+
+  search_for_ioc:
+    - "Navigate to Investigate → Custom IOC Search"
+    - "Enter the IOC (hash, IP, domain)"
+    - "Select appropriate IOC type"
+    - "Click Search"
+    - "Review all hosts with hits"
+    - "Check timeline of IOC activity"
+
+  export_iocs:
+    - "Open the detection or investigation"
+    - "Note all file hashes (SHA256)"
+    - "Note all network indicators (IPs, domains)"
+    - "Note command line arguments"
+    - "Copy to ticket documentation"
+
+  check_host_health:
+    - "Navigate to Investigate → Host Search"
+    - "Search for hostname"
+    - "Check 'Last Seen' timestamp"
+    - "Check 'Agent Version'"
+    - "Verify 'Prevention Policies' applied"
+    - "Review 'Host Info' for OS details"
+
+tips:
+  - "Use the 'Group by' feature in Detections to see patterns across hosts"
+  - "Always check the full Process Tree - initial detection may not be root cause"
+  - "Contained hosts can still communicate with Falcon - use RTR for investigation"
+  - "Export detection data before making changes for documentation"
+  - "Use bulk actions to contain multiple related hosts quickly"
+  - "Check 'Associated Files' for additional malware dropped by parent process"
+
+detection_methodology: behavioral_ml
+noise_profile: low
+signal_weight: 0.9
+context_note: >
+  CrowdStrike Falcon uses behavioral analysis and machine learning.
+  Detections have higher signal-to-noise ratio compared to rule-based
+  tools. Alerts from Falcon should be weighted more heavily as
+  potential true positives, especially process-based and behavioral
+  detections. Informational-severity detections may still be noise.
+false_positive_patterns:
+  - "Informational-severity detections on known IT tools"
+  - "Machine learning false positives on custom/internal applications"
+  - "Sensor health alerts during maintenance windows"

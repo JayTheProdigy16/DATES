@@ -1,0 +1,86 @@
+services:
+  # Internal-only proxy service that holds third-party keys.
+  # Do NOT publish this port to the internet.
+  proxy-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: evaa-proxy-api
+    command: ["uvicorn", "proxy_api.app:app", "--host", "0.0.0.0", "--port", "9000"]
+    env_file:
+      - .env
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:9000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    networks:
+      - evaa-internal
+
+  evaa:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: evaa-mdr-analyst
+    ports:
+      - "${EVAA_PORT:-8000}:8000"
+    env_file:
+      - .env
+    environment:
+      # DynamoDB backend
+      USE_DYNAMODB: "true"
+      DYNAMO_DUAL_WRITE: "false"
+      DYNAMODB_TABLE: ${DYNAMODB_TABLE:-SecurityTickets}
+      AWS_REGION: ${AWS_REGION:-us-east-1}
+      # Main app calls the internal proxy on the docker network.
+      PROXY_BASE_URL: http://proxy-api:9000
+      PROXY_INTERNAL_TOKEN: ${PROXY_INTERNAL_TOKEN}
+      # Third-party keys blanked in main app container.
+      TAVILY_API_KEY: ""
+      VIRUSTOTAL_API_KEY: ""
+      # O365 email ingestion
+      O365_TENANT_ID: ${O365_TENANT_ID:-}
+      O365_CLIENT_ID: ${O365_CLIENT_ID:-}
+      O365_CLIENT_SECRET: ${O365_CLIENT_SECRET:-}
+      O365_MAILBOX: ${O365_MAILBOX:-}
+      O365_POLL_INTERVAL: ${O365_POLL_INTERVAL:-60}
+      O365_FOLDER: ${O365_FOLDER:-Inbox}
+      # Analysis queue
+      ANALYSIS_CONCURRENCY: ${ANALYSIS_CONCURRENCY:-5}
+      ANALYSIS_BACKLOG_LIMIT: ${ANALYSIS_BACKLOG_LIMIT:-0}
+      # Endpoint Central credentials stay in proxy-api only
+      ENDPOINT_CENTRAL_API_KEY: ""
+      ENDPOINT_CENTRAL_API_URL: ""
+      ENDPOINT_CENTRAL_URL: ""
+      ENDPOINT_CENTRAL_USERNAME: ""
+      ENDPOINT_CENTRAL_PASSWORD: ""
+      ENDPOINT_CENTRAL_DOMAIN: ""
+    depends_on:
+      proxy-api:
+        condition: service_healthy
+    volumes:
+      - evaa_data:/home/evaa/data
+      - evaa_logs:/home/evaa/logs
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    networks:
+      - evaa-internal
+      - evaa-public
+
+networks:
+  evaa-internal:
+    driver: bridge
+    internal: true
+  evaa-public:
+    driver: bridge
+
+volumes:
+  evaa_data:
+  evaa_logs:

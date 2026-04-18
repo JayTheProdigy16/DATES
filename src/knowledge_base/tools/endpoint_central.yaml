@@ -1,0 +1,126 @@
+tool_id: "endpoint_central"
+name: "ManageEngine Endpoint Central"
+description: "Unified Endpoint Management platform for device inventory, patch management, and endpoint control"
+
+access:
+  url: "https://endpoint-central.example.com"
+  login_method: "SSO"
+  required_role: "Technician"
+
+features:
+  - name: "Device Inventory"
+    description: "Complete inventory of all managed endpoints"
+    navigation:
+      - "Inventory → Computers"
+    use_cases:
+      - "Find device details"
+      - "Check installed software"
+      - "View hardware specs"
+
+  - name: "Patch Management"
+    description: "View and manage security patches"
+    navigation:
+      - "Patch Mgmt → Patches"
+    use_cases:
+      - "Check patch status"
+      - "View missing patches"
+      - "Deploy emergency patches"
+
+  - name: "Network Isolation"
+    description: "Isolate endpoints from network"
+    navigation:
+      - "Device → Actions → Network Isolation"
+    use_cases:
+      - "Contain infected systems"
+      - "Prevent lateral movement"
+      - "Incident response"
+
+  - name: "Remote Control"
+    description: "Remote desktop access to endpoints"
+    navigation:
+      - "Device → Remote Control"
+    use_cases:
+      - "Investigate endpoint"
+      - "Collect evidence"
+      - "User support"
+
+  - name: "Software Deployment"
+    description: "Deploy software and scripts to endpoints"
+    navigation:
+      - "Software Deployment → Deploy"
+    use_cases:
+      - "Deploy security tools"
+      - "Run remediation scripts"
+      - "Install updates"
+
+  - name: "Reports"
+    description: "Generate compliance and security reports"
+    navigation:
+      - "Reports → Security"
+    use_cases:
+      - "Patch compliance"
+      - "Vulnerability status"
+      - "Device health"
+
+common_tasks:
+  find_device:
+    - "Login to Endpoint Central"
+    - "Navigate to Inventory → Computers"
+    - "Use search box to enter hostname"
+    - "Click on the device name to open details"
+    - "Review: OS, User, Domain, Last Seen"
+
+  check_patch_status:
+    - "Open the device details page"
+    - "Click 'Patch Mgmt' tab"
+    - "View 'Missing Patches' section"
+    - "Note any critical missing patches"
+    - "Check 'Installed Patches' for recent updates"
+
+  isolate_device:
+    - "Open the device details page"
+    - "Click 'Actions' dropdown"
+    - "Select 'Network Isolation'"
+    - "Choose 'Isolate from network'"
+    - "Add reason/notes for isolation"
+    - "Click 'Confirm'"
+    - "Verify status shows 'Isolated'"
+
+  remove_isolation:
+    - "Open the device details page"
+    - "Click 'Actions' dropdown"
+    - "Select 'Network Isolation'"
+    - "Choose 'Remove isolation'"
+    - "Add notes about resolution"
+    - "Click 'Confirm'"
+    - "Verify network connectivity restored"
+
+  check_installed_software:
+    - "Open the device details page"
+    - "Click 'Software' tab"
+    - "Review installed applications list"
+    - "Use filter to search for specific software"
+    - "Check for unauthorized applications"
+
+  get_logged_in_user:
+    - "Open the device details page"
+    - "Check 'Currently Logged In User' field"
+    - "Note the username and domain"
+    - "Check 'Last Logon Time'"
+
+  run_remote_script:
+    - "Navigate to Software Deployment → Run Script"
+    - "Select target device by hostname"
+    - "Choose script from library or upload new"
+    - "Configure execution parameters"
+    - "Click 'Deploy'"
+    - "Monitor execution status"
+
+tips:
+  - "Always verify you have the correct device before taking action"
+  - "Network isolation maintains management agent connectivity"
+  - "Check 'Last Seen' time - stale data may indicate offline device"
+  - "Use Asset Owner field to identify who to contact"
+  - "Export device inventory for offline analysis"
+  - "Isolated devices can still receive management commands"
+  - "Check patch compliance before returning device to network"

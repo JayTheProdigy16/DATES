@@ -1,0 +1,170 @@
+metadata:
+  id: "sop-unauth-001"
+  title: "Unauthorized Access Response"
+  incident_types:
+    - unauthorized_access
+    - brute_force
+    - credential_stuffing
+    - account_compromise
+    - suspicious_login
+    - impossible_travel
+  severity_range: [5, 10]
+  keywords:
+    - "unauthorized access"
+    - "brute force"
+    - "failed login"
+    - "suspicious login"
+    - "impossible travel"
+    - "account compromise"
+    - "credential stuffing"
+    - "password spray"
+    - "login from unusual location"
+    - "multiple failed attempts"
+  version: "1.0"
+  last_updated: "2025-01-26"
+
+escalation:
+  default_tier: "helpdesk"
+  path:
+    - tier: "helpdesk → cs_analyst"
+      when:
+        - "admin account targeted"
+        - "successful unauthorized login"
+        - "multiple accounts affected"
+        - "service account involved"
+    - tier: "cs_analyst → cs_manager"
+      when:
+        - "domain admin compromised"
+        - "data access confirmed"
+        - "lateral movement detected"
+        - "persistence mechanisms found"
+        - "business critical system accessed"
+
+actions:
+  helpdesk:
+    - step: "Verify the alert is for a real user account"
+      tool_steps:
+        - "Check if the username exists in Active Directory"
+        - "Confirm this is not a service account"
+        - "Identify the account owner"
+
+    - step: "Contact the account owner to verify activity"
+      tool_steps:
+        - "Call or message the user directly"
+        - "Ask: Did you login from {location} at {time}?"
+        - "Ask: Are you traveling or using a VPN?"
+        - "Ask: Did you share your credentials with anyone?"
+        - "Document their response"
+
+    - step: "If activity is NOT legitimate - disable the account"
+      tool: "endpoint_central"
+      tool_steps:
+        - "Login to Endpoint Central or AD admin console"
+        - "Search for user {user}"
+        - "Disable the account immediately"
+        - "Document the time of disablement"
+
+    - step: "Check Defendify for related alerts"
+      tool: "defendify"
+      tool_steps:
+        - "Login to Defendify MDR portal"
+        - "Search for alerts related to {user}"
+        - "Check for brute force or credential alerts"
+        - "Note any related endpoint alerts"
+
+    - step: "If legitimate travel/VPN - document and close"
+      notes: "Not all impossible travel alerts are malicious"
+      tool_steps:
+        - "Document user confirmation of legitimate activity"
+        - "Note the reason (travel, VPN, etc.)"
+        - "Close as false positive with documentation"
+
+  cs_analyst:
+    - step: "Analyze authentication logs in detail"
+      tool: "crowdstrike"
+      tool_steps:
+        - "Login to CrowdStrike Falcon"
+        - "Navigate to Investigate → User Activity"
+        - "Search for {user} authentication events"
+        - "Check source IPs and geolocations"
+        - "Look for patterns indicating credential stuffing"
+
+    - step: "Check for successful unauthorized access"
+      tool_steps:
+        - "Review all successful logins for the account"
+        - "Compare timestamps with user-confirmed activity"
+        - "Identify any unauthorized sessions"
+        - "Note what systems/data were accessed"
+
+    - step: "Investigate source IPs"
+      tool_steps:
+        - "Check IP reputation in threat intel"
+        - "Determine if IP is from known VPN/proxy"
+        - "Check if same IP targeted other accounts"
+        - "Look for Tor exit nodes or hosting providers"
+
+    - step: "Check for lateral movement"
+      tool: "crowdstrike"
+      tool_steps:
+        - "In Falcon, check for RDP/SMB connections from compromised account"
+        - "Look for PowerShell remoting or PsExec usage"
+        - "Check for access to file shares"
+        - "Review any privilege escalation attempts"
+
+    - step: "Check for persistence mechanisms"
+      tool: "crowdstrike"
+      tool_steps:
+        - "Check for scheduled tasks created"
+        - "Look for new services installed"
+        - "Check for registry run keys modified"
+        - "Look for OAuth app grants or mail rules"
+
+    - step: "Determine scope of compromise"
+      tool_steps:
+        - "Identify all systems accessed by compromised account"
+        - "Check for data access or exfiltration"
+        - "Determine if other accounts were created/modified"
+        - "Document full timeline of attacker activity"
+
+    - step: "Implement containment"
+      tool_steps:
+        - "Block source IPs at firewall"
+        - "Disable any backdoor accounts created"
+        - "Revoke active sessions"
+        - "Reset credentials for affected account"
+
+  cs_manager:
+    - step: "Assess business impact"
+      tool_steps:
+        - "Identify data that may have been accessed"
+        - "Determine if customer data was exposed"
+        - "Assess regulatory implications"
+
+    - step: "Coordinate enterprise-wide response if needed"
+      requires_approval: true
+      tool_steps:
+        - "Consider mandatory password reset for all users"
+        - "Enable additional authentication controls"
+        - "Engage third-party IR if needed"
+
+    - step: "Manage executive communications"
+      tool_steps:
+        - "Brief leadership on incident scope"
+        - "Prepare board notification if required"
+        - "Coordinate with legal and PR"
+
+verification:
+  - "Confirm compromised account is disabled or password reset"
+  - "Verify all unauthorized sessions are terminated"
+  - "Confirm no persistence mechanisms remain"
+  - "Verify blocking rules are in place for attacker IPs"
+  - "Confirm no lateral movement or additional compromise"
+  - "Verify user can access account with new credentials"
+
+documentation:
+  - "Timeline of unauthorized access attempts"
+  - "Source IPs and geolocations involved"
+  - "Systems and data accessed during compromise"
+  - "Method of initial access (if determined)"
+  - "All containment and remediation actions"
+  - "Indicators of compromise for detection"

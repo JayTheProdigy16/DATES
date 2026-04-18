@@ -1,0 +1,117 @@
+tool_id: "defendify"
+name: "Defendify MDR Portal"
+description: "Managed Detection and Response portal for monitoring alerts and managing security incidents"
+
+access:
+  url: "https://portal.defendify.com"
+  login_method: "SSO"
+  required_role: "MDR Viewer"
+
+features:
+  - name: "Alert Dashboard"
+    description: "Overview of all security alerts and their status"
+    navigation:
+      - "Dashboard → Alerts"
+    use_cases:
+      - "Monitor incoming alerts"
+      - "Track alert trends"
+      - "Prioritize response queue"
+
+  - name: "Active Alerts"
+    description: "List of alerts requiring investigation"
+    navigation:
+      - "Alerts → Active"
+    use_cases:
+      - "View unresolved incidents"
+      - "Filter by severity"
+      - "Assign alerts to analysts"
+
+  - name: "Alert Details"
+    description: "Detailed information about a specific alert"
+    navigation:
+      - "Click on any alert row"
+    use_cases:
+      - "Review detection details"
+      - "See affected endpoints"
+      - "View recommended actions"
+
+  - name: "Threat Intelligence"
+    description: "Contextual threat intelligence for alerts"
+    navigation:
+      - "Alert Details → Threat Intel tab"
+    use_cases:
+      - "Understand threat context"
+      - "Get remediation guidance"
+      - "See related campaigns"
+
+  - name: "Reports"
+    description: "Generate and view security reports"
+    navigation:
+      - "Reports → Generate"
+    use_cases:
+      - "Monthly security summaries"
+      - "Compliance reporting"
+      - "Executive briefings"
+
+common_tasks:
+  review_alert:
+    - "Login to Defendify portal"
+    - "Navigate to Alerts → Active"
+    - "Find the alert by hostname or ticket ID"
+    - "Click on the alert to open details"
+    - "Read the Description section"
+    - "Note the Detection Source"
+    - "Review Affected Assets"
+    - "Check Recommended Actions"
+
+  search_alerts_by_host:
+    - "Navigate to Alerts"
+    - "Click the Search/Filter icon"
+    - "Enter hostname in the filter"
+    - "Set date range if needed"
+    - "Click Apply"
+    - "Review all alerts for that host"
+
+  acknowledge_alert:
+    - "Open the alert details"
+    - "Click 'Acknowledge' button"
+    - "Add notes about investigation status"
+    - "Click Save"
+
+  close_alert:
+    - "Open the alert details"
+    - "Click 'Close Alert' or 'Resolve'"
+    - "Select resolution type (True Positive, False Positive, etc.)"
+    - "Add resolution notes"
+    - "Click Confirm"
+
+  export_alert_details:
+    - "Open the alert details"
+    - "Click 'Export' or 'Download'"
+    - "Select format (PDF, CSV)"
+    - "Save for documentation"
+
+tips:
+  - "Check Defendify first for context before investigating in CrowdStrike"
+  - "MDR alerts often include analyst notes - read them for context"
+  - "Use severity filters to prioritize your queue"
+  - "Defendify may have already triaged the alert - check status before investigating"
+  - "Link Defendify alerts to internal tickets for tracking"
+  - "Review the Threat Intel tab for attack pattern information"
+
+detection_methodology: rule_based
+noise_profile: high
+signal_weight: 0.6
+context_note: >
+  Defendify uses signature/rule-based detection. Alerts frequently
+  trigger on legitimate admin tools, scheduled tasks, and known-good
+  software that matches generic signatures. Evaluate the specific
+  rule that triggered and the execution context before classifying
+  as a true positive. Higher evidence threshold required compared
+  to behavioral/ML-based detections.
+false_positive_patterns:
+  - "Administrative tools (PsExec, PowerShell ISE, RSAT) triggering generic signatures"
+  - "Scheduled tasks matching malware behavior patterns"
+  - "Security scanning tools (Nmap, Wireshark) flagged as hacking tools"
+  - "Software deployment tools triggering suspicious process creation rules"
+  - "VPN/remote access tools matching C2 communication patterns"

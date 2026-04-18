@@ -1,0 +1,149 @@
+metadata:
+  id: "sop-general-001"
+  title: "General Security Incident Triage"
+  incident_types:
+    - general
+    - unknown
+    - security_alert
+    - anomaly
+  severity_range: [0, 10]
+  keywords:
+    - "security alert"
+    - "anomaly"
+    - "suspicious activity"
+    - "investigation needed"
+  version: "1.0"
+  last_updated: "2025-01-26"
+
+escalation:
+  default_tier: "helpdesk"
+  path:
+    - tier: "helpdesk → cs_analyst"
+      when:
+        - "unable to determine incident type"
+        - "multiple indicators present"
+        - "high severity alert"
+        - "requires technical analysis"
+    - tier: "cs_analyst → cs_manager"
+      when:
+        - "critical system affected"
+        - "data breach suspected"
+        - "requires management decision"
+        - "legal or compliance implications"
+
+actions:
+  helpdesk:
+    - step: "Review the alert details and gather context"
+      tool: "defendify"
+      tool_steps:
+        - "Login to Defendify MDR portal"
+        - "Locate the alert by ticket ID or hostname"
+        - "Read the full alert description"
+        - "Note: severity, affected asset, detection type"
+
+    - step: "Identify the affected asset and owner"
+      tool: "endpoint_central"
+      tool_steps:
+        - "Login to ManageEngine Endpoint Central"
+        - "Search for {hostname}"
+        - "Note: asset owner, department, business function"
+        - "Check if this is a critical business system"
+
+    - step: "Contact the asset owner or user"
+      tool_steps:
+        - "Identify the primary user of {hostname}"
+        - "Call or message to verify recent activity"
+        - "Ask: Was there any unusual activity on your computer?"
+        - "Ask: Did you install any software or visit unusual websites?"
+        - "Document responses"
+
+    - step: "Determine the incident category"
+      notes: "Classify to route to correct SOP"
+      tool_steps:
+        - "Malware indicators → Use Malware SOP"
+        - "Email/phishing → Use Phishing SOP"
+        - "Login/access issues → Use Unauthorized Access SOP"
+        - "Network anomaly → Escalate to CS Analyst"
+        - "Unknown → Escalate to CS Analyst"
+
+    - step: "Document initial findings"
+      tool_steps:
+        - "Update ticket with all gathered information"
+        - "Include: alert details, user responses, initial assessment"
+        - "Attach any screenshots or evidence"
+
+  cs_analyst:
+    - step: "Perform detailed alert analysis"
+      tool: "crowdstrike"
+      tool_steps:
+        - "Login to CrowdStrike Falcon"
+        - "Navigate to Investigate → Detections or Host Search"
+        - "Search for {hostname}"
+        - "Review all recent detections and events"
+        - "Check process tree and command lines"
+
+    - step: "Correlate with other data sources"
+      tool_steps:
+        - "Check Defendify for related alerts"
+        - "Review Endpoint Central for system changes"
+        - "Check network logs if available"
+        - "Look for patterns across multiple systems"
+
+    - step: "Determine the root cause"
+      tool_steps:
+        - "Trace back to the initial suspicious event"
+        - "Identify the attack vector if applicable"
+        - "Determine if this is malicious or benign"
+
+    - step: "Classify final incident type and severity"
+      tool_steps:
+        - "Assign definitive incident category"
+        - "Update severity based on full analysis"
+        - "Determine appropriate response actions"
+
+    - step: "Implement containment if needed"
+      tool_steps:
+        - "Isolate system if active threat confirmed"
+        - "Block indicators of compromise"
+        - "Disable compromised accounts"
+
+    - step: "Document technical findings"
+      tool_steps:
+        - "Create detailed technical summary"
+        - "Include all IOCs discovered"
+        - "Document analysis methodology"
+        - "Provide remediation recommendations"
+
+  cs_manager:
+    - step: "Review analyst findings and assess risk"
+      tool_steps:
+        - "Review the full incident timeline"
+        - "Assess business impact"
+        - "Determine if external resources needed"
+
+    - step: "Make strategic decisions"
+      requires_approval: true
+      tool_steps:
+        - "Approve containment actions if needed"
+        - "Decide on communication strategy"
+        - "Allocate resources for response"
+
+    - step: "Coordinate cross-functional response"
+      tool_steps:
+        - "Engage IT, Legal, HR as needed"
+        - "Brief leadership if significant impact"
+        - "Manage external communications"
+
+verification:
+  - "Confirm incident is fully understood and categorized"
+  - "Verify all immediate threats are contained"
+  - "Confirm affected users/systems are notified"
+  - "Verify documentation is complete"
+
+documentation:
+  - "Full incident timeline"
+  - "Technical analysis and findings"
+  - "All IOCs and detection signatures"
+  - "Business impact assessment"
+  - "Response actions taken"
+  - "Recommendations for prevention"

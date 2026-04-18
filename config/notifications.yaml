@@ -1,0 +1,39 @@
+# Notification routing rules for DATES
+# Maps (event_type, conditions) -> channels
+
+routing_rules:
+  - event: "analysis.completed"
+    conditions:
+      severity: ["CRITICAL"]
+    channels: ["teams", "email"]
+
+  - event: "analysis.completed"
+    conditions:
+      severity: ["HIGH"]
+    channels: ["teams"]
+
+  - event: "analysis.completed"
+    conditions:
+      severity: ["MEDIUM", "LOW"]
+    channels: ["email"]
+
+  - event: "escalation.timeout"
+    channels: ["teams", "email"]
+
+  - event: "batch.completed"
+    channels: ["email"]
+
+  - event: "digest.weekly"
+    channels: ["email"]
+
+defaults:
+  channels: ["email"]
+
+escalation:
+  enabled: true
+  timeout_minutes: 15
+  tiers:
+    - channels: ["teams"]
+      mention: true
+    - channels: ["teams", "email"]
+      recipients: ["cs-manager@company.com"]

@@ -1,0 +1,77 @@
+# Custom Playbook: Insider Threat Response
+# This is an example of the playbook YAML format for custom playbooks.
+# Place additional .yaml files in this directory to extend the playbook library.
+
+playbook_id: insider_threat
+title: "Insider Threat Investigation"
+description: "Response playbook for suspected insider threat activities including data theft, sabotage, or policy violations by employees or contractors."
+
+severity_range:
+  min: 6
+  max: 10
+
+# Keywords that help match this playbook to incidents
+keywords:
+  - insider
+  - employee
+  - contractor
+  - data theft
+  - sabotage
+  - policy violation
+  - terminated
+  - resignation
+  - disgruntled
+  - unauthorized copy
+  - usb
+  - personal email
+  - cloud upload
+
+tier1_actions:
+  - "Identify the user account and all associated access rights"
+  - "Review recent file access and data transfer activities"
+  - "Check for unusual login times or location anomalies"
+  - "Document timeline of suspicious activities"
+  - "Verify user's current employment status with HR"
+
+tier2_actions:
+  - "Perform comprehensive audit of user's data access history"
+  - "Analyze email and cloud storage for data exfiltration"
+  - "Review USB and removable media usage logs"
+  - "Check for data staging or archiving activities"
+  - "Coordinate with HR and Legal for investigation support"
+  - "Preserve all evidence following chain of custody procedures"
+
+helpdesk_safe_actions:
+  - "Do NOT alert the user to the investigation"
+  - "Document user's recent help desk interactions"
+  - "Check if user requested any unusual access recently"
+  - "Verify user's manager contact information"
+  - "Note any upcoming PTO or leave requests"
+
+escalation_criteria:
+  - "Evidence of data exfiltration confirmed"
+  - "User has admin or privileged access"
+  - "Regulatory or compliance data involved"
+  - "User has submitted resignation"
+  - "Legal action may be required"
+
+estimated_time: "4-8 hours"
+
+required_tools:
+  - "DLP console"
+  - "SIEM access"
+  - "Email archive access"
+  - "HR system access"
+  - "Cloud storage admin"
+
+# Optional: MITRE ATT&CK mapping
+mitre_techniques:
+  - "T1074"  # Data Staged
+  - "T1048"  # Exfiltration Over Alternative Protocol
+  - "T1567"  # Exfiltration Over Web Service
+
+# Optional: Compliance frameworks this playbook addresses
+compliance:
+  - "SOX"
+  - "GDPR"
+  - "HIPAA"

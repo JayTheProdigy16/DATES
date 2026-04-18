@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+
+{% block title %}EVAA - Executive Command Center{% endblock %}
+
+{% block meta_description %}EVAA Executive Command Center - Security operations impact at a glance{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="/static/css/executive.css">
+{% endblock %}
+
+{% block content %}
+            <!-- Top Bar -->
+            <header class="top-bar">
+                <div class="breadcrumb">
+                    <span>Executive</span>
+                    <span class="breadcrumb-separator">/</span>
+                    <span class="breadcrumb-current">Command Center</span>
+                </div>
+                <div class="top-bar-actions">
+                    <div class="status-indicator" role="status" aria-live="polite">
+                        <span class="status-dot" aria-hidden="true"></span>
+                        <span>All Systems Operational</span>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Content -->
+            <div class="content-wrapper">
+                <!-- Page Header -->
+                <div class="page-header">
+                    <h1 class="page-title exec-title">Executive Command Center</h1>
+                    <p class="page-subtitle">Security operations impact at a glance</p>
+                </div>
+
+                <!-- Zone 1: Hero KPIs -->
+                <section class="exec-kpi-grid" aria-label="Key Performance Indicators" id="kpi-grid">
+                    <div class="exec-kpi-card exec-kpi--accent" id="kpi-tickets">
+                        <div class="exec-kpi-label">Tickets Processed</div>
+                        <div class="exec-kpi-value" id="kpi-tickets-value">--</div>
+                        <div class="exec-kpi-subtitle" id="kpi-tickets-sub">this week</div>
+                    </div>
+                    <div class="exec-kpi-card exec-kpi--success" id="kpi-fps">
+                        <div class="exec-kpi-label">False Positives Caught</div>
+                        <div class="exec-kpi-value" id="kpi-fps-value">--</div>
+                        <div class="exec-kpi-subtitle" id="kpi-fps-sub">saving analyst-hours</div>
+                    </div>
+                    <div class="exec-kpi-card exec-kpi--indigo" id="kpi-hours">
+                        <div class="exec-kpi-label">Hours Saved</div>
+                        <div class="exec-kpi-value" id="kpi-hours-value">--</div>
+                        <div class="exec-kpi-subtitle" id="kpi-hours-sub">in labor costs</div>
+                    </div>
+                    <div class="exec-kpi-card exec-kpi--green" id="kpi-roi">
+                        <div class="exec-kpi-label">Return on Investment</div>
+                        <div class="exec-kpi-value" id="kpi-roi-value">--</div>
+                        <div class="exec-kpi-subtitle" id="kpi-roi-sub">AI cost vs labor savings</div>
+                    </div>
+                    <div class="exec-kpi-card exec-kpi--tiered" id="kpi-accuracy">
+                        <div class="exec-kpi-label">Verdict Confidence</div>
+                        <div class="exec-kpi-value" id="kpi-accuracy-value">--</div>
+                        <div class="exec-kpi-subtitle" id="kpi-accuracy-sub">average confidence score</div>
+                    </div>
+                </section>
+
+                <!-- Zone 2: Executive Narrative -->
+                <section class="exec-narrative-card" aria-label="Executive Summary" id="narrative-section">
+                    <div class="exec-narrative-header">
+                        <span class="exec-narrative-icon" aria-hidden="true">&#9998;</span>
+                        <span>AI-Generated Executive Brief</span>
+                    </div>
+                    <p class="exec-narrative-text" id="narrative-text">
+                        Generating executive brief...
+                    </p>
+                    <div class="exec-narrative-meta" id="narrative-meta"></div>
+                </section>
+
+                <!-- Zone 3: Charts -->
+                <section class="exec-charts-grid" aria-label="Analytics Charts">
+                    <div class="exec-chart-card">
+                        <h3 class="exec-chart-title">7-Day Ticket Volume</h3>
+                        <div class="exec-chart-container">
+                            <canvas id="chart-trend"></canvas>
+                        </div>
+                    </div>
+                    <div class="exec-chart-card">
+                        <h3 class="exec-chart-title">Verdict Distribution</h3>
+                        <div class="exec-chart-container">
+                            <canvas id="chart-verdicts"></canvas>
+                        </div>
+                    </div>
+                </section>
+            </div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/pages/executive.js" defer></script>
+{% endblock %}

@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+
+{% block title %}Campaigns - EVAA{% endblock %}
+
+{% block extra_css %}
+<style>
+    .campaigns-layout {
+        padding: 1.5rem;
+        display: flex;
+        flex-direction: column;
+        gap: 1.5rem;
+    }
+    .campaigns-card {
+        background: var(--card-bg, #1a1f2e);
+        border-radius: 12px;
+        padding: 1.5rem;
+        border: 1px solid var(--border-color, rgba(255,255,255,0.08));
+    }
+    .campaigns-card h3 {
+        color: var(--text-primary, #fff);
+        margin: 0 0 1rem;
+        font-size: 1.1rem;
+    }
+    .campaign-list {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        gap: 0;
+    }
+    .campaign-item {
+        padding: 0.75rem;
+        border-bottom: 1px solid rgba(255,255,255,0.05);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    .campaign-item:last-child {
+        border-bottom: none;
+    }
+    .campaign-name {
+        color: var(--text-primary, #fff);
+        font-weight: 500;
+    }
+    .campaign-meta {
+        color: var(--text-secondary, #a0a0b0);
+        font-size: 0.85rem;
+    }
+    .campaign-badge {
+        background: rgba(99, 102, 241, 0.15);
+        color: #818cf8;
+        padding: 0.25rem 0.75rem;
+        border-radius: 999px;
+        font-size: 0.8rem;
+        font-weight: 500;
+        white-space: nowrap;
+    }
+    #campaign-graph {
+        width: 100%;
+        height: 600px;
+        background: rgba(0,0,0,0.2);
+        border-radius: 8px;
+        overflow: hidden;
+        position: relative;
+    }
+    #campaign-graph svg {
+        display: block;
+        cursor: grab;
+    }
+    #campaign-graph svg:active {
+        cursor: grabbing;
+    }
+    .graph-placeholder {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 600px;
+        color: var(--text-secondary, #a0a0b0);
+    }
+    .graph-legend {
+        position: absolute;
+        top: 0.75rem;
+        left: 0.75rem;
+        display: flex;
+        gap: 1rem;
+        background: rgba(0,0,0,0.5);
+        padding: 0.4rem 0.75rem;
+        border-radius: 6px;
+        font-size: 0.75rem;
+        color: #a0a0b0;
+        pointer-events: none;
+    }
+    .graph-legend-item {
+        display: flex;
+        align-items: center;
+        gap: 0.35rem;
+    }
+    .graph-legend-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        display: inline-block;
+    }
+    .graph-hint {
+        position: absolute;
+        bottom: 0.5rem;
+        right: 0.75rem;
+        font-size: 0.7rem;
+        color: rgba(160,160,176,0.6);
+        pointer-events: none;
+    }
+    .page-header {
+        padding: 1.5rem 1.5rem 0;
+    }
+    .page-header h1 {
+        color: var(--text-primary, #fff);
+        font-size: 1.5rem;
+        margin: 0;
+    }
+    .page-header p {
+        color: var(--text-secondary, #a0a0b0);
+        margin: 0.25rem 0 0;
+    }
+    .empty-state {
+        text-align: center;
+        padding: 3rem 1rem;
+        color: var(--text-secondary, #a0a0b0);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Threat Campaigns</h1>
+    <p>Active threat campaigns and IOC relationship mapping.</p>
+</div>
+
+<div class="campaigns-layout">
+    <!-- Campaign List -->
+    <div class="campaigns-card">
+        <h3>Active Campaigns</h3>
+        <ul class="campaign-list" id="campaign-list">
+            <li class="empty-state">Loading campaigns...</li>
+        </ul>
+    </div>
+
+    <!-- Relationship Graph (full width) -->
+    <div class="campaigns-card">
+        <h3>IOC Relationship Graph</h3>
+        <div id="campaign-graph">
+            <div class="graph-placeholder">Loading graph...</div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js" defer></script>
+<script src="/static/js/pages/threat-groups.js" defer></script>
+{% endblock %}

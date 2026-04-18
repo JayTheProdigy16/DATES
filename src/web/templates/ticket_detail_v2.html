@@ -1,0 +1,948 @@
+{% extends "base.html" %}
+
+{% block title %}Ticket #{{ ticket.case_number }} - EVAA{% endblock %}
+
+{% block meta_description %}Ticket #{{ ticket.case_number }}: {{ ticket.title|default('Security Incident')|e }} - {{ (analysis.severity or ticket.severity or 'Unknown')|capitalize }} severity{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="/static/css/ticket-detail.css">
+<link rel="stylesheet" href="/static/css/ticket-detail-v2.css">
+{% endblock %}
+
+{% block content %}
+            {% set sev = (analysis.severity if analysis else ticket.severity)|default('info')|lower %}
+            {% set verdict_type = (verdict.verdict|default(verdict.verdict_type|default('')))|lower %}
+
+            {# ── 1. Top Bar ────────────────────────────────────────── #}
+            <header class="top-bar">
+                <nav class="breadcrumb" aria-label="Breadcrumb">
+                    <a href="/" class="breadcrumb-link">Operations</a>
+                    <span class="breadcrumb-separator" aria-hidden="true">/</span>
+                    <a href="/" class="breadcrumb-link">Tickets</a>
+                    <span class="breadcrumb-separator" aria-hidden="true">/</span>
+                    <span class="breadcrumb-current" aria-current="page">#{{ ticket.case_number }}</span>
+                </nav>
+
+                <div class="top-bar-actions">
+                    <div class="status-indicator" role="status" aria-live="polite">
+                        <span class="status-dot" style="background: var(--color-{{ sev }}, var(--color-info));" aria-hidden="true"></span>
+                        <span>{{ ticket.status|default('Open') }}</span>
+                    </div>
+                    <button class="btn btn-primary" id="btn-analyze-ticket"
+                            data-case="{{ ticket.case_number }}"
+                            onclick="analyzeThisTicket(this)"
+                            aria-label="{{ 'Re-analyze' if analysis else 'Analyze' }} ticket #{{ ticket.case_number }}"
+                            aria-busy="false"
+                            data-testid="analyze-ticket-button">
+                        <span class="analyze-icon" aria-hidden="true">&#9654;</span>
+                        <span class="analyze-text">{{ 'Re-Analyze' if analysis else 'Analyze Ticket' }}</span>
+                    </button>
+                    <button class="btn" id="btn-assign" aria-label="Assign ticket to me" data-testid="assign-button">
+                        <span aria-hidden="true">&#128100;</span>
+                        <span>Assign to Me</span>
+                    </button>
+                    <button class="btn" id="btn-resolve" aria-label="Mark ticket as resolved" data-testid="resolve-button">
+                        <span aria-hidden="true">&#10003;</span>
+                        <span>Mark Resolved</span>
+                    </button>
+                </div>
+            </header>
+
+            {# ── Content Wrapper ───────────────────────────────────── #}
+            <div class="content-wrapper">
+
+                {# ── 2. Verdict Banner ─────────────────────────────── #}
+                {% if verdict and (verdict.verdict or verdict.verdict_type) %}
+                <section class="verdict-banner verdict-banner--{{ verdict_type }} animate-in animate-in-1"
+                         role="banner"
+                         aria-label="Analysis verdict"
+                         data-testid="verdict-banner">
+                    <div class="verdict-banner__glow"></div>
+                    <div class="verdict-banner__content">
+                        <div class="verdict-banner__top-row">
+                            <span class="verdict-banner__label" data-testid="verdict-label">
+                                {{ (verdict.verdict|default(verdict.verdict_type|default('UNKNOWN')))|upper|replace('_', ' ') }}
+                            </span>
+
+                            {% set raw_conf = verdict.confidence.total|default(verdict.confidence_score|default(none)) if verdict.confidence is mapping else verdict.confidence_score|default(none) %}
+                            {% if raw_conf is not none %}
+                            {% set conf_pct = (raw_conf * 100)|round|int if raw_conf <= 1 else raw_conf|round|int %}
+                            {% set conf_level = confidence_breakdown.confidence_level|default(verdict.confidence_level|default('medium'))|lower %}
+                            <span class="verdict-confidence-badge verdict-confidence-badge--{{ conf_level }}"
+                                  data-testid="confidence-badge">
+                                {{ conf_pct }}% confidence
+                            </span>
+                            {% endif %}
+
+                            <div class="severity-badge severity-{{ sev }}" data-testid="severity-badge">
+                                {{ (analysis.severity or ticket.severity or 'Unknown')|capitalize }}
+                                {% if verdict and verdict.severity %}<span style="font-size: 0.7em; opacity: 0.7; margin-left: 4px;">(AI)</span>{% endif %}
+                            </div>
+                        </div>
+
+                        {% if verdict.reasoning %}
+                        <p class="verdict-banner__reasoning" data-testid="verdict-reasoning">
+                            {{ verdict.reasoning|e }}
+                        </p>
+                        {% endif %}
+                    </div>
+                </section>
+                {% else %}
+                <section class="verdict-banner verdict-banner--pending animate-in animate-in-1"
+                         role="banner"
+                         aria-label="Analysis pending"
+                         data-testid="verdict-banner-pending">
+                    <div class="verdict-banner__content">
+                        <div class="verdict-banner__top-row">
+                            <span class="verdict-banner__label">Analysis Pending</span>
+                        </div>
+                        <p class="verdict-banner__reasoning">
+                            This ticket has not been analyzed yet. Click "Analyze Ticket" above to run AI-powered triage and get a verdict.
+                        </p>
+                    </div>
+                </section>
+                {% endif %}
+
+                {# ── Two Column Layout ─────────────────────────────── #}
+                <div class="detail-grid" data-testid="detail-grid">
+                    {# ── Left Column ───────────────────────────────── #}
+                    <div class="detail-main">
+
+                        {# ── 3. Original Defendify Alert (collapsed) ──── #}
+                        <div class="v2-collapsible animate-in animate-in-2" data-testid="original-alert-section">
+                            <div class="v2-collapsible__header"
+                                 role="button"
+                                 tabindex="0"
+                                 aria-expanded="false"
+                                 aria-controls="original-alert-body"
+                                 aria-label="Toggle original Defendify alert details"
+                                 data-toggle="collapsible">
+                                <span class="v2-collapsible__title">
+                                    <span aria-hidden="true">&#128196;</span>
+                                    Original Defendify Alert
+                                </span>
+                                <span class="v2-collapsible__chevron v2-collapsible__chevron--rotated" aria-hidden="true">&#9660;</span>
+                            </div>
+                            <div class="v2-collapsible__body v2-collapsible__body--collapsed" id="original-alert-body">
+                                <div class="original-alert">
+                                    <div class="original-alert__title">{{ ticket.title|default('Untitled Ticket')|e }}</div>
+                                    <div class="original-alert__severity">
+                                        <span class="severity-badge severity-{{ (ticket.severity|default('info'))|lower }}">
+                                            {{ (ticket.severity|default('Unknown'))|capitalize }} (Defendify)
+                                        </span>
+                                    </div>
+                                    <div class="original-alert__details" data-testid="original-alert-details">{{ ticket.details|default('No details available.')|e }}</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        {# ── 4. Investigation Summary ─────────────────── #}
+                        <section class="card animate-in animate-in-2" aria-labelledby="brief-heading" data-testid="executive-brief-card">
+                            <div class="card-header">
+                                <h2 class="card-title" id="brief-heading">
+                                    <span class="card-icon" aria-hidden="true">&#9672;</span>
+                                    Investigation Summary
+                                </h2>
+                                <button class="btn btn-sm btn-outline" id="copy-analysis-btn" title="Copy analysis to clipboard" aria-label="Copy analysis to clipboard">
+                                    &#128203; Copy
+                                </button>
+                            </div>
+                            <div class="card-content">
+                                {% if not analysis %}
+                                <div class="info-banner" role="status">
+                                    <span aria-hidden="true" class="info-banner-icon">&#9432;</span>
+                                    <div>
+                                        <div class="info-banner-title">Analysis Pending</div>
+                                        <div class="info-banner-message">This ticket has not been analyzed yet. Click "Analyze Ticket" to start AI analysis.</div>
+                                    </div>
+                                </div>
+                                {% else %}
+                                <div class="brief-section">
+                                    <p class="brief-text" data-testid="executive-brief-text">{{ executive_brief|e }}</p>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </section>
+
+                        {# ── Campaign Membership ────────────────────── #}
+                        {% if campaign_info %}
+                        <section class="card animate-in animate-in-2" aria-labelledby="campaign-heading">
+                            <div class="card-header">
+                                <h2 class="card-title-sm" id="campaign-heading">
+                                    <span class="card-icon" aria-hidden="true">&#9733;</span>
+                                    Campaign Membership
+                                </h2>
+                                <span class="badge badge--campaign">{{ campaign_info.campaign_name|default(campaign_info.campaign_id|default('Unknown Campaign'))|e }}</span>
+                            </div>
+                            <div class="card-content">
+                                <p style="color:var(--text-secondary,#a0a0b0);margin:0;">
+                                    This ticket's IOCs match campaign <strong>{{ campaign_info.campaign_name|default(campaign_info.campaign_id|default('Unknown'))|e }}</strong>
+                                    {% if campaign_info.related_tickets is defined %}
+                                    along with {{ campaign_info.related_tickets|length }} other ticket{{ 's' if campaign_info.related_tickets|length != 1 }}.
+                                    {% elif campaign_info.campaign_ticket_count is defined %}
+                                    along with {{ campaign_info.campaign_ticket_count }} other ticket{{ 's' if campaign_info.campaign_ticket_count != 1 }}.
+                                    {% endif %}
+                                </p>
+                            </div>
+                        </section>
+                        {% endif %}
+
+                        {# ── 4.5 Analysis Health ────────────────────────── #}
+                        {% if analysis_health %}
+                        <div class="v2-collapsible animate-in animate-in-3" data-testid="analysis-health-section">
+                            <div class="v2-collapsible__header"
+                                 role="button"
+                                 tabindex="0"
+                                 aria-expanded="{% if analysis_health.overall_status != 'complete' %}true{% else %}false{% endif %}"
+                                 aria-controls="analysis-health-body"
+                                 data-toggle="collapsible">
+                                <span class="v2-collapsible__title">
+                                    {% if analysis_health.overall_status == 'complete' %}
+                                    <span aria-hidden="true" style="color: var(--color-low);">&#9679;</span>
+                                    {% elif analysis_health.overall_status == 'partial' %}
+                                    <span aria-hidden="true" style="color: var(--color-medium);">&#9679;</span>
+                                    {% else %}
+                                    <span aria-hidden="true" style="color: var(--color-critical);">&#9679;</span>
+                                    {% endif %}
+                                    Analysis Health
+                                </span>
+                                <span class="badge badge-count">{{ analysis_health.tools_succeeded|default(0) }}/{{ analysis_health.tools_total|default(0) }} tools</span>
+                                <span class="v2-collapsible__chevron" aria-hidden="true">&#9660;</span>
+                            </div>
+                            <div class="v2-collapsible__body{% if analysis_health.overall_status == 'complete' %} v2-collapsible__body--collapsed{% endif %}" id="analysis-health-body">
+
+                                {# Tool Results #}
+                                {% if analysis_health.tool_results %}
+                                <div style="display: grid; gap: 0.5rem; margin-bottom: 1rem;">
+                                    {% for tool in analysis_health.tool_results %}
+                                    {% set has_details = tool.error or tool.gap_description or (tool.retries and tool.retries > 0) %}
+                                    <div class="tool-result-item" style="background: var(--color-bg-secondary); border-radius: var(--radius-md); border-left: 3px solid {% if tool.status == 'success' %}var(--color-low){% elif tool.status == 'partial' %}var(--color-medium){% elif tool.status == 'skipped' %}var(--color-info){% else %}var(--color-critical){% endif %}; overflow: hidden;">
+                                        <div style="display: flex; align-items: center; gap: 0.75rem; padding: 0.5rem 0.75rem;{% if has_details %} cursor: pointer;{% endif %}"
+                                             {% if has_details %}role="button" tabindex="0" data-toggle="tool-detail" aria-expanded="false"{% endif %}>
+                                            <span style="font-size: 0.9rem;">
+                                                {% if tool.status == 'success' %}&#10003;{% elif tool.status == 'partial' %}&#9888;{% elif tool.status == 'skipped' %}&#8212;{% else %}&#10007;{% endif %}
+                                            </span>
+                                            <span style="font-weight: 500; min-width: 140px;">{{ tool.tool_name|replace('_', ' ')|title }}</span>
+                                            <span class="badge" style="font-size: 0.7rem;">{{ tool.status|upper }}</span>
+                                            {% if tool.duration_ms and tool.duration_ms > 0 %}
+                                            <span style="color: var(--color-text-tertiary); font-size: 0.75rem; margin-left: auto;">{{ tool.duration_ms }}ms</span>
+                                            {% endif %}
+                                            {% if has_details %}
+                                            <span class="tool-detail-chevron" style="font-size: 0.6rem; color: var(--color-text-tertiary); transition: transform 0.2s;" aria-hidden="true">&#9654;</span>
+                                            {% endif %}
+                                        </div>
+                                        {% if has_details %}
+                                        <div class="tool-detail-body" style="display: none; padding: 0.25rem 0.75rem 0.5rem 2.4rem; font-size: 0.8rem; color: var(--color-text-secondary);">
+                                            {% if tool.error %}
+                                            <div style="margin-bottom: 0.25rem;">{{ tool.error|e }}</div>
+                                            {% endif %}
+                                            {% if tool.gap_description %}
+                                            <div style="margin-bottom: 0.25rem; color: var(--color-medium);">Gap: {{ tool.gap_description|e }}</div>
+                                            {% endif %}
+                                            {% if tool.retries and tool.retries > 0 %}
+                                            <div>Retries: {{ tool.retries }}</div>
+                                            {% endif %}
+                                        </div>
+                                        {% endif %}
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+
+                                {# Gaps #}
+                                {% if analysis_health.gaps %}
+                                <div style="background: rgba(229, 194, 51, 0.08); border: 1px solid rgba(229, 194, 51, 0.2); border-radius: var(--radius-md); padding: 0.75rem; margin-bottom: 1rem;">
+                                    <div style="font-weight: 600; margin-bottom: 0.5rem; color: var(--color-medium);">&#9888; Analysis Gaps</div>
+                                    <ul style="margin: 0; padding-left: 1.2rem; font-size: 0.85rem;">
+                                        {% for gap in analysis_health.gaps %}
+                                        <li style="margin-bottom: 0.25rem;">{{ gap|e }}</li>
+                                        {% endfor %}
+                                    </ul>
+                                </div>
+                                {% endif %}
+
+                                {# Triage Validation #}
+                                {% if triage_validation %}
+                                <div style="background: {% if triage_validation.severity_justified is defined and not triage_validation.severity_justified %}rgba(255, 59, 87, 0.08){% else %}var(--color-bg-secondary){% endif %}; border: 1px solid {% if triage_validation.severity_justified is defined and not triage_validation.severity_justified %}rgba(255, 59, 87, 0.2){% else %}var(--color-border){% endif %}; border-radius: var(--radius-md); padding: 0.75rem;">
+                                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                                        <span style="font-weight: 600;">Tool Completeness</span>
+                                        <span class="badge" style="font-size: 0.85rem; {% if triage_validation.confidence_score >= 0.7 %}background: var(--color-low); color: #000;{% elif triage_validation.confidence_score >= 0.5 %}background: var(--color-medium); color: #000;{% else %}background: var(--color-critical); color: #fff;{% endif %}">
+                                            {{ "%.0f"|format(triage_validation.confidence_score * 100) }}%
+                                        </span>
+                                    </div>
+                                    {% if triage_validation.issues %}
+                                    <ul style="margin: 0; padding-left: 1.2rem; font-size: 0.85rem; color: var(--color-text-secondary);">
+                                        {% for issue in triage_validation.issues %}
+                                        <li style="margin-bottom: 0.25rem;">{{ issue|e }}</li>
+                                        {% endfor %}
+                                    </ul>
+                                    {% endif %}
+                                    {% if triage_validation.adjusted_severity %}
+                                    <div style="margin-top: 0.5rem; font-size: 0.85rem; color: var(--color-medium);">
+                                        &#9888; Suggested severity: <strong>{{ triage_validation.adjusted_severity }}</strong>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                                {% endif %}
+
+                            </div>
+                        </div>
+                        {% endif %}
+
+                        {# ── 5. Evidence & Investigation Timeline ──────── #}
+                        {% if investigation_timeline %}
+                        <div class="v2-collapsible animate-in animate-in-3" data-testid="investigation-timeline-section">
+                            <div class="v2-collapsible__header"
+                                 role="button"
+                                 tabindex="0"
+                                 aria-expanded="true"
+                                 aria-controls="investigation-timeline-body"
+                                 aria-label="Toggle evidence and investigation timeline"
+                                 data-toggle="collapsible">
+                                <span class="v2-collapsible__title">
+                                    <span aria-hidden="true">&#9719;</span>
+                                    Evidence &amp; Investigation Timeline
+                                </span>
+                                <span class="badge badge-count">{{ investigation_timeline|length }} step{{ 's' if investigation_timeline|length != 1 else '' }}</span>
+                                <span class="v2-collapsible__chevron" aria-hidden="true">&#9660;</span>
+                            </div>
+                            <div class="v2-collapsible__body" id="investigation-timeline-body">
+                                <div class="inv-timeline">
+                                    {% for step in investigation_timeline %}
+                                    {% set phase = step.phase|default('unknown')|lower %}
+                                    <div class="inv-step" data-testid="inv-step-{{ loop.index }}">
+                                        <div class="inv-step__header"
+                                             role="button"
+                                             tabindex="0"
+                                             aria-expanded="false"
+                                             aria-label="Toggle step details: {{ step.summary|default(phase|replace('_', ' ')|capitalize) }}"
+                                             data-toggle="inv-step">
+                                            <div class="inv-step__icon inv-step__icon--{{ phase }}" aria-hidden="true">
+                                                {% if phase == 'context_extraction' %}&#128269;{% elif phase == 'device_enrichment' %}&#128421;{% elif phase == 'threat_intel' %}&#127760;{% elif phase == 'ioc_lookup' %}&#128270;{% elif phase == 'verdict' %}&#9878;{% else %}&#9679;{% endif %}
+                                            </div>
+                                            <span class="inv-step__summary">{{ step.summary|default(phase|replace('_', ' ')|capitalize)|e }}</span>
+                                            {% if step.duration is defined %}
+                                            <span class="inv-step__duration">{{ step.duration }}</span>
+                                            {% endif %}
+                                            <span class="inv-step__chevron" aria-hidden="true">&#9654;</span>
+                                        </div>
+                                        <div class="inv-step__detail">
+                                            {% if step.detail is defined and step.detail is mapping %}
+                                            <div class="inv-step__kv-list">
+                                                {% for key, val in step.detail.items() %}
+                                                <span class="inv-step__kv-key">{{ key|e }}</span>
+                                                <span class="inv-step__kv-value">{{ val|e if val is string else val|tojson }}</span>
+                                                {% endfor %}
+                                            </div>
+                                            {% elif step.detail is defined %}
+                                            <div class="inv-step__kv-list">
+                                                <span class="inv-step__kv-key">Detail</span>
+                                                <span class="inv-step__kv-value">{{ step.detail|e if step.detail is string else step.detail|tojson }}</span>
+                                            </div>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        </div>
+                        {% endif %}
+
+                        {# ── 5b. Activity Timeline (Audit Log) ────────── #}
+                        {% if audit_events %}
+                        <section class="card animate-in animate-in-3" aria-labelledby="activity-heading">
+                            <div class="card-header">
+                                <h2 class="card-title" id="activity-heading">
+                                    <span class="card-icon" aria-hidden="true">&#128221;</span>
+                                    Activity Timeline
+                                </h2>
+                                <span class="badge badge-count">{{ audit_events|length }} event{{ 's' if audit_events|length != 1 else '' }}</span>
+                            </div>
+                            <div class="card-content">
+                                <div class="activity-timeline">
+                                    {% for event in audit_events %}
+                                    <div class="activity-event activity-event--{{ event.status|default('success') }}">
+                                        <div class="activity-event__time">
+                                            {{ event.timestamp[:19] | replace('T', ' ') }} UTC
+                                        </div>
+                                        <div class="activity-event__type">
+                                            <span class="badge badge-{{ 'success' if event.status == 'success' else ('danger' if event.status == 'failure' else 'warning') }}">
+                                                {{ event.event_type }}
+                                            </span>
+                                        </div>
+                                        <div class="activity-event__summary">
+                                            {{ event.summary|e }}
+                                        </div>
+                                        {% if event.channel %}
+                                        <div class="activity-event__channel">
+                                            via {{ event.channel }}
+                                        </div>
+                                        {% endif %}
+                                        {% if event.actor and event.actor != 'system' %}
+                                        <div class="activity-event__actor">
+                                            by {{ event.actor|e }}
+                                        </div>
+                                        {% endif %}
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        </section>
+                        {% endif %}
+
+                        {# ── 6. IOC Analysis ──────────────────────────── #}
+                        <section class="card animate-in animate-in-3" aria-labelledby="ioc-heading" data-testid="ioc-analysis-card">
+                            <div class="card-header">
+                                <h2 class="card-title" id="ioc-heading">
+                                    <span class="card-icon" aria-hidden="true">&#128269;</span>
+                                    Indicators of Compromise
+                                </h2>
+                                <span class="badge badge-count">{{ iocs|length }} IOC{{ 's' if iocs|length != 1 else '' }}</span>
+                            </div>
+                            <div class="card-content">
+                                <div class="ioc-list">
+                                    {% for ioc in iocs %}
+                                    <div class="ioc-item" data-testid="ioc-item-{{ loop.index }}">
+                                        <div class="ioc-header">
+                                            <span class="ioc-type {{ (ioc.type|default('unknown'))|lower }}">{{ ioc.type|default('unknown') }}</span>
+                                            <span class="ioc-verdict {{ (ioc.verdict|default('unknown'))|lower }}">{{ (ioc.verdict|default('Unknown'))|capitalize }}</span>
+                                        </div>
+                                        <div class="ioc-value mono" tabindex="0" role="button"
+                                             aria-label="Copy IOC value: {{ ioc.value|e }}"
+                                             title="Click to copy"
+                                             data-testid="ioc-value">
+                                            {{ ioc.value|default('')|e }}
+                                        </div>
+                                        {% if ioc.details is defined and ioc.details %}
+                                        <div class="ioc-details">
+                                            {% for key, val in ioc.details.items() %}
+                                            <div class="ioc-detail-item">
+                                                <span class="detail-label">{{ key|e }}</span>
+                                                <span class="detail-value">{{ val|e }}</span>
+                                            </div>
+                                            {% endfor %}
+                                        </div>
+                                        {% endif %}
+                                    </div>
+                                    {% endfor %}
+                                    {% if not iocs %}
+                                    <div class="empty-state-inline">
+                                        <span class="empty-icon" aria-hidden="true">&#128269;</span>
+                                        <div>
+                                            <div class="empty-title">No IOCs Identified</div>
+                                            <div class="empty-hint">Run analysis to extract indicators of compromise from ticket details</div>
+                                        </div>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </section>
+
+                        {# ── 7. MITRE ATT&CK ─────────────────────────── #}
+                        <section class="card animate-in animate-in-4" aria-labelledby="mitre-heading" data-testid="mitre-card">
+                            <div class="card-header">
+                                <h2 class="card-title" id="mitre-heading">
+                                    <span class="card-icon" aria-hidden="true">&#127919;</span>
+                                    MITRE ATT&amp;CK Techniques
+                                </h2>
+                            </div>
+                            <div class="card-content">
+                                <div class="mitre-grid">
+                                    {% for technique in mitre_techniques %}
+                                    <div class="mitre-card" data-testid="mitre-technique-{{ loop.index }}">
+                                        <div class="mitre-id">{{ technique.id|default('Unknown')|e }}</div>
+                                        <div class="mitre-name">{{ technique.name|default('Unknown Technique')|e }}</div>
+                                        <div class="mitre-tactic">{{ technique.tactic|default('Unknown Tactic')|e }}</div>
+                                    </div>
+                                    {% endfor %}
+                                    {% if not mitre_techniques %}
+                                    <div class="empty-state-inline">
+                                        <span class="empty-icon" aria-hidden="true">&#127919;</span>
+                                        <div>
+                                            <div class="empty-title">No MITRE Techniques Mapped</div>
+                                            <div class="empty-hint">Analysis will map this incident to the MITRE ATT&amp;CK framework</div>
+                                        </div>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </section>
+
+                        {# ── 8. Recommended Actions with Execution Gate ── #}
+                        {% if gated_actions %}
+                        <section class="card animate-in animate-in-4" aria-labelledby="gated-actions-heading" data-testid="gated-actions-card">
+                            <div class="card-header">
+                                <h2 class="card-title" id="gated-actions-heading">
+                                    <span class="card-icon" aria-hidden="true">&#9889;</span>
+                                    Recommended Actions
+                                </h2>
+                                <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                    <span class="severity-badge severity-{{ sev }}" style="font-size: 0.75rem; padding: 2px 8px;">{{ sev|capitalize }}</span>
+                                    <span class="badge badge-count">{{ gated_actions|length }}</span>
+                                </div>
+                            </div>
+                            <div class="card-content">
+                                <div class="gated-actions-list">
+                                    {% for action in gated_actions %}
+                                    {% set ra = action.resolved_action|default(action) %}
+                                    <div class="gated-action" data-testid="gated-action-{{ loop.index }}">
+                                        <div class="gated-action__top">
+                                            <div class="gated-action__desc">{{ ra.description|default(ra.action|default('Action'))|e }}</div>
+                                            <div class="gated-action__badges">
+                                                {% set urg = ra.urgency|default(action.urgency|default('')) %}
+                                                {% if urg %}
+                                                <span class="urgency-badge urgency-badge--{{ urg|lower|replace(' ', '_') }}">
+                                                    {{ urg|replace('_', ' ')|upper }}
+                                                </span>
+                                                {% endif %}
+                                                {% set risk = ra.risk_level|default(action.risk_level|default('')) %}
+                                                {% if risk %}
+                                                <span class="risk-badge risk-badge--{{ risk|lower }}">
+                                                    {{ risk }} risk
+                                                </span>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                        {% set tool = ra.tool|default(action.tool|default('')) %}
+                                        {% set op = ra.operation|default(action.operation|default('')) %}
+                                        {% if tool or op %}
+                                        <div class="gated-action__tool">
+                                            {% if tool %}Tool: {{ tool|e }}{% endif %}
+                                            {% if op %} / {{ op|e }}{% endif %}
+                                        </div>
+                                        {% endif %}
+                                        {# Execution gate status bar #}
+                                        {% if action.meets_threshold is defined %}
+                                        {% if action.meets_threshold %}
+                                        <div class="gated-action__gate gated-action__gate--ready">
+                                            Ready for auto-execution at {{ action.threshold|default(90) }}% threshold — Confidence: {{ action.confidence|default('N/A') }}%
+                                        </div>
+                                        {% else %}
+                                        <div class="gated-action__gate gated-action__gate--blocked">
+                                            Would require {{ action.threshold|default(95) }}% — Confidence: {{ action.confidence|default('N/A') }}%
+                                            {% if action.threshold is defined and action.confidence is defined %} — Gap: {{ action.threshold - action.confidence }}pts{% endif %}
+                                        </div>
+                                        {% endif %}
+                                        {% endif %}
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        </section>
+                        {% elif recommended_actions %}
+                        {# Fallback to legacy recommended actions if no gated actions #}
+                        <section class="card animate-in animate-in-4" aria-labelledby="actions-heading" data-testid="recommended-actions-card">
+                            <div class="card-header">
+                                <h2 class="card-title" id="actions-heading">
+                                    <span class="card-icon" aria-hidden="true">&#9889;</span>
+                                    Recommended Actions
+                                </h2>
+                                <span class="severity-badge severity-{{ sev }}" style="font-size: 0.75rem; padding: 2px 8px;">{{ sev|capitalize }}</span>
+                            </div>
+                            <div class="card-content">
+                                <ol class="action-list">
+                                    {% for action in recommended_actions %}
+                                    <li class="action-item">
+                                        <span class="action-priority {{ (action.priority|default('P2'))|lower }}">{{ action.priority|default('P2') }}</span>
+                                        <span class="action-text">{{ action.action|default(action)|e }}</span>
+                                    </li>
+                                    {% endfor %}
+                                </ol>
+                            </div>
+                        </section>
+                        {% endif %}
+
+                        {# ── 9. Confidence Breakdown ──────────────────── #}
+                        {% if confidence_breakdown and confidence_breakdown.components %}
+                        <div class="v2-collapsible animate-in animate-in-5" data-testid="confidence-breakdown-section">
+                            <div class="v2-collapsible__header"
+                                 role="button"
+                                 tabindex="0"
+                                 aria-expanded="false"
+                                 aria-controls="confidence-breakdown-body"
+                                 aria-label="Toggle confidence breakdown"
+                                 data-toggle="collapsible">
+                                <span class="v2-collapsible__title">
+                                    <span aria-hidden="true">&#128202;</span>
+                                    Confidence Breakdown
+                                </span>
+                                {% if confidence_breakdown.total is defined %}
+                                <span class="badge badge-count">{{ confidence_breakdown.total }}/100</span>
+                                {% endif %}
+                                <span class="v2-collapsible__chevron v2-collapsible__chevron--rotated" aria-hidden="true">&#9660;</span>
+                            </div>
+                            <div class="v2-collapsible__body v2-collapsible__body--collapsed" id="confidence-breakdown-body">
+                                <div class="confidence-bars">
+                                    {% if confidence_breakdown.components is mapping %}
+                                    {# Dict format: {name: {score, max, explanation}} #}
+                                    {% for comp_name, comp_data in confidence_breakdown.components.items() %}
+                                    <div class="confidence-bar-item" data-testid="confidence-component-{{ loop.index }}">
+                                        <div class="confidence-bar-item__header">
+                                            <span class="confidence-bar-item__label">{{ comp_name|replace('_', ' ')|title }}</span>
+                                            <span class="confidence-bar-item__score">{{ comp_data.score|default(0) }}/{{ comp_data.max|default(100) }}</span>
+                                        </div>
+                                        <div class="confidence-bar-item__track">
+                                            {% set fill_pct = (comp_data.score|default(0) / comp_data.max|default(100) * 100) if comp_data.max|default(100) > 0 else 0 %}
+                                            <div class="confidence-bar-item__fill" style="width: {{ fill_pct|round|int }}%"></div>
+                                        </div>
+                                        {% if comp_data.explanation %}
+                                        <div class="confidence-bar-item__explanation">{{ comp_data.explanation|e }}</div>
+                                        {% endif %}
+                                    </div>
+                                    {% endfor %}
+                                    {% else %}
+                                    {# List format: [{name, score, max, explanation}] #}
+                                    {% for component in confidence_breakdown.components %}
+                                    <div class="confidence-bar-item" data-testid="confidence-component-{{ loop.index }}">
+                                        <div class="confidence-bar-item__header">
+                                            <span class="confidence-bar-item__label">{{ component.name|default('Component')|replace('_', ' ')|title }}</span>
+                                            <span class="confidence-bar-item__score">{{ component.score|default(0) }}/{{ component.max|default(100) }}</span>
+                                        </div>
+                                        <div class="confidence-bar-item__track">
+                                            {% set fill_pct = (component.score|default(0) / component.max|default(100) * 100) if component.max|default(100) > 0 else 0 %}
+                                            <div class="confidence-bar-item__fill" style="width: {{ fill_pct|round|int }}%"></div>
+                                        </div>
+                                        {% if component.explanation %}
+                                        <div class="confidence-bar-item__explanation">{{ component.explanation|e }}</div>
+                                        {% endif %}
+                                    </div>
+                                    {% endfor %}
+                                    {% endif %}
+
+                                    {% if confidence_breakdown.total is defined %}
+                                    <div class="confidence-total">
+                                        <span class="confidence-total__label">Total Confidence</span>
+                                        <span class="confidence-total__value">{{ confidence_breakdown.total }}/100</span>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        {% endif %}
+
+                        {# ── 10. False Positive Assessment ────────────── #}
+                        {% if fp_assessment and fp_assessment.is_likely_fp %}
+                        <div class="v2-collapsible animate-in animate-in-5" data-testid="fp-assessment-section">
+                            <div class="v2-collapsible__header"
+                                 role="button"
+                                 tabindex="0"
+                                 aria-expanded="true"
+                                 aria-controls="fp-assessment-body"
+                                 aria-label="Toggle false positive assessment"
+                                 data-toggle="collapsible">
+                                <span class="v2-collapsible__title">
+                                    <span aria-hidden="true">&#9888;</span>
+                                    False Positive Assessment
+                                </span>
+                                <span class="v2-collapsible__chevron" aria-hidden="true">&#9660;</span>
+                            </div>
+                            <div class="v2-collapsible__body" id="fp-assessment-body">
+                                <div class="fp-assessment">
+                                    <div class="fp-assessment__header">
+                                        {% if fp_assessment.fp_confidence is defined %}
+                                        <span class="fp-confidence" data-testid="fp-confidence">
+                                            {{ (fp_assessment.fp_confidence * 100)|round|int if fp_assessment.fp_confidence <= 1 else fp_assessment.fp_confidence|round|int }}% FP Confidence
+                                        </span>
+                                        {% endif %}
+                                    </div>
+
+                                    {% if fp_assessment.indicators %}
+                                    <div class="fp-indicators">
+                                        {% for indicator in fp_assessment.indicators %}
+                                        <div class="fp-indicator" data-testid="fp-indicator-{{ loop.index }}">
+                                            {% if indicator.layer %}
+                                            <span class="fp-indicator__layer">{{ indicator.layer|e }}</span>
+                                            {% endif %}
+                                            <span>{{ indicator.description|default(indicator)|e }}</span>
+                                        </div>
+                                        {% endfor %}
+                                    </div>
+                                    {% endif %}
+
+                                    {% if fp_assessment.tool_context %}
+                                    <div class="fp-tool-context">
+                                        <strong>Tool Context:</strong> {{ fp_assessment.tool_context|e }}
+                                    </div>
+                                    {% endif %}
+
+                                    {% if fp_assessment.pattern_match %}
+                                    <div class="fp-pattern-match">
+                                        <strong>Pattern Match:</strong> {{ fp_assessment.pattern_match|e }}
+                                    </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        {% endif %}
+
+                        {# ── 11. Analyst Feedback ─────────────────────── #}
+                        {% if analysis %}
+                        <section class="feedback-section animate-in animate-in-6" data-testid="analyst-feedback-section">
+                            <h3 class="feedback-section__title">Was this verdict correct?</h3>
+
+                            <div class="feedback-buttons" role="group" aria-label="Verdict feedback options">
+                                <button type="button"
+                                        class="feedback-btn feedback-btn--agree"
+                                        data-feedback="agree"
+                                        data-testid="feedback-agree-btn"
+                                        aria-pressed="false">
+                                    Agree
+                                </button>
+                                <button type="button"
+                                        class="feedback-btn feedback-btn--disagree"
+                                        data-feedback="disagree"
+                                        data-testid="feedback-disagree-btn"
+                                        aria-pressed="false">
+                                    Disagree
+                                </button>
+                                <button type="button"
+                                        class="feedback-btn feedback-btn--override"
+                                        data-feedback="override"
+                                        data-testid="feedback-override-btn"
+                                        aria-pressed="false">
+                                    Override
+                                </button>
+                            </div>
+
+                            <div class="feedback-override-row" id="feedback-override-row" data-testid="feedback-override-row">
+                                <label for="feedback-override-select">Correct verdict:</label>
+                                <select id="feedback-override-select" class="feedback-override-select" data-testid="feedback-override-select">
+                                    <option value="">-- Select --</option>
+                                    <option value="true_positive">True Positive</option>
+                                    <option value="false_positive">False Positive</option>
+                                    <option value="needs_investigation">Needs Investigation</option>
+                                    <option value="benign_activity">Benign Activity</option>
+                                </select>
+                            </div>
+
+                            <div class="feedback-submit-row">
+                                <button type="button"
+                                        class="feedback-submit-btn"
+                                        id="feedback-submit-btn"
+                                        disabled
+                                        data-case="{{ ticket.case_number }}"
+                                        data-testid="feedback-submit-btn">
+                                    Submit Feedback
+                                </button>
+                                <span class="feedback-status" id="feedback-status" role="status" aria-live="polite" data-testid="feedback-status"></span>
+                            </div>
+                        </section>
+                        {% endif %}
+                    </div>
+
+                    {# ── Right Sidebar ────────────────────────────────── #}
+                    <div class="detail-sidebar">
+                        {# ── AI Triage Summary ─────────────────────── #}
+                        {% if verdict %}
+                        <section class="card animate-in animate-in-1" aria-labelledby="ai-triage-heading" data-testid="ai-triage-card">
+                            <div class="card-header">
+                                <h2 class="card-title-sm" id="ai-triage-heading">
+                                    <span aria-hidden="true">&#129302;</span>
+                                    AI Triage Summary
+                                </h2>
+                            </div>
+                            <div class="card-content">
+                                <div class="context-list">
+                                    <div class="context-item">
+                                        <div class="context-label">Severity</div>
+                                        <div class="context-value">
+                                            <span class="severity-badge severity-{{ sev }}" style="font-size: 0.8rem; padding: 2px 8px;">
+                                                {{ sev|capitalize }}
+                                            </span>
+                                        </div>
+                                    </div>
+                                    {% if verdict.threat_class %}
+                                    <div class="context-item">
+                                        <div class="context-label">Threat Class</div>
+                                        <div class="context-value">{{ verdict.threat_class|replace('_', ' ')|title|e }}</div>
+                                    </div>
+                                    {% endif %}
+                                    {% if analysis.priority_score is defined and analysis.priority_score %}
+                                    <div class="context-item">
+                                        <div class="context-label">Priority Score</div>
+                                        <div class="context-value">{{ analysis.priority_score }}</div>
+                                    </div>
+                                    {% endif %}
+                                    {% if verdict.verdict %}
+                                    <div class="context-item">
+                                        <div class="context-label">Verdict</div>
+                                        <div class="context-value">{{ verdict.verdict|replace('_', ' ')|title|e }}</div>
+                                    </div>
+                                    {% endif %}
+                                    {% if ticket.severity and ticket.severity|lower != (verdict.severity|default(''))|lower %}
+                                    <div class="context-item">
+                                        <div class="context-label">Original (Defendify)</div>
+                                        <div class="context-value" style="opacity: 0.6;">{{ ticket.severity|capitalize }}</div>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </section>
+                        {% endif %}
+
+                        {# ── Device Context ─────────────────────────── #}
+                        <section class="card animate-in animate-in-2" aria-labelledby="device-context-heading" data-testid="device-context-card">
+                            <div class="card-header">
+                                <h2 class="card-title-sm" id="device-context-heading">
+                                    <span aria-hidden="true">&#128421;&#65039;</span>
+                                    Device Context
+                                </h2>
+                            </div>
+                            <div class="card-content">
+                                <div class="context-list">
+                                    {% if device_context.hostname %}
+                                    <div class="context-item">
+                                        <div class="context-label">Hostname</div>
+                                        <div class="context-value mono">{{ device_context.hostname|e }}</div>
+                                    </div>
+                                    {% endif %}
+                                    {% if device_context.os_name %}
+                                    <div class="context-item">
+                                        <div class="context-label">OS</div>
+                                        <div class="context-value">{{ device_context.os_name|e }}</div>
+                                    </div>
+                                    {% endif %}
+                                    {% if device_context.logged_in_user %}
+                                    <div class="context-item">
+                                        <div class="context-label">Logged In User</div>
+                                        <div class="context-value">{{ device_context.logged_in_user|e }}</div>
+                                    </div>
+                                    {% endif %}
+                                    {% if device_context.agent_status %}
+                                    <div class="context-item">
+                                        <div class="context-label">Agent Status</div>
+                                        <div class="context-value{% if device_context.agent_status|lower == 'online' %} status-online{% endif %}">{{ device_context.agent_status|e }}</div>
+                                    </div>
+                                    {% endif %}
+                                    {% if device_context.ip_address %}
+                                    <div class="context-item">
+                                        <div class="context-label">IP Address</div>
+                                        <div class="context-value mono">{{ device_context.ip_address|e }}</div>
+                                    </div>
+                                    {% endif %}
+                                    {% if device_context.patch_status is defined and device_context.patch_status is mapping %}
+                                    <div class="context-item">
+                                        <div class="context-label">Missing Patches</div>
+                                        <div class="context-value">{{ device_context.patch_status.missing_patches|default('N/A') }}</div>
+                                    </div>
+                                    {% endif %}
+                                    {% if not device_context %}
+                                    <div class="empty-state-inline">
+                                        <span class="empty-icon" aria-hidden="true">&#128421;&#65039;</span>
+                                        <div>
+                                            <div class="empty-title">No Device Context</div>
+                                            <div class="empty-hint">Device enrichment data is not yet available</div>
+                                        </div>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </section>
+
+                        {# ── Risk Factors ───────────────────────────── #}
+                        <section class="card animate-in animate-in-3" aria-labelledby="risk-factors-heading" data-testid="risk-factors-card">
+                            <div class="card-header">
+                                <h2 class="card-title-sm" id="risk-factors-heading">
+                                    <span aria-hidden="true">&#9888;&#65039;</span>
+                                    Risk Factors
+                                </h2>
+                            </div>
+                            <div class="card-content">
+                                <div class="risk-list">
+                                    {% for factor in risk_factors %}
+                                    <div class="risk-item">
+                                        <span class="risk-dot" aria-hidden="true"></span>
+                                        <span>{{ factor|e }}</span>
+                                    </div>
+                                    {% endfor %}
+                                    {% if not risk_factors %}
+                                    <div class="empty-state-inline">
+                                        <span class="empty-icon" aria-hidden="true">&#9888;&#65039;</span>
+                                        <div>
+                                            <div class="empty-title">No Risk Factors Identified</div>
+                                            <div class="empty-hint">Analysis will evaluate risk factors for this incident</div>
+                                        </div>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </section>
+
+                        {# ── Execution Gate Summary ─────────────────── #}
+                        {% if execution_summary %}
+                        <section class="card animate-in animate-in-4" aria-labelledby="exec-summary-heading" data-testid="execution-summary-card">
+                            <div class="card-header">
+                                <h2 class="card-title-sm" id="exec-summary-heading">
+                                    <span aria-hidden="true">&#128274;</span>
+                                    Execution Gate
+                                </h2>
+                            </div>
+                            <div class="card-content">
+                                <div class="context-list">
+                                    {% set total_actions = execution_summary.total_actions|default(
+                                        (execution_summary.actions_ready|default(0)) + (execution_summary.actions_blocked|default(0))
+                                    ) %}
+                                    <div class="context-item">
+                                        <div class="context-label">Total Actions</div>
+                                        <div class="context-value">{{ total_actions }}</div>
+                                    </div>
+                                    {% set auto_eligible = execution_summary.auto_eligible|default(execution_summary.actions_ready|default(0)) %}
+                                    <div class="context-item">
+                                        <div class="context-label">Auto-Eligible</div>
+                                        <div class="context-value{% if auto_eligible > 0 %} status-online{% endif %}">{{ auto_eligible }}</div>
+                                    </div>
+                                    {% set needs_approval = execution_summary.requires_approval|default(execution_summary.actions_blocked|default(0)) %}
+                                    <div class="context-item">
+                                        <div class="context-label">Requires Approval</div>
+                                        <div class="context-value">{{ needs_approval }}</div>
+                                    </div>
+                                    {% set policy = execution_summary.policy|default(execution_summary.mode|default('unknown')) %}
+                                    <div class="context-item">
+                                        <div class="context-label">Policy</div>
+                                        <div class="context-value mono">{{ policy|replace('_', ' ')|title }}</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
+                        {% endif %}
+
+                        {# ── Quick Actions ──────────────────────────── #}
+                        <section class="card animate-in animate-in-5" aria-labelledby="quick-actions-heading">
+                            <div class="card-header">
+                                <h2 class="card-title-sm" id="quick-actions-heading">
+                                    <span aria-hidden="true">&#9889;</span>
+                                    Quick Actions
+                                </h2>
+                            </div>
+                            <div class="card-content">
+                                <div class="action-buttons">
+                                    <button class="action-btn" data-action="reanalyze" aria-label="Re-analyze this ticket"
+                                            onclick="analyzeThisTicket(document.getElementById('btn-analyze-ticket'))">
+                                        <span aria-hidden="true">&#9654;</span>
+                                        <span>Re-Analyze Ticket</span>
+                                    </button>
+                                    <button class="action-btn" data-action="raw-json" aria-label="View raw analysis JSON"
+                                            onclick="window.open('/api/tickets/{{ ticket.case_number }}', '_blank')">
+                                        <span aria-hidden="true">&#123;&#125;</span>
+                                        <span>View Raw JSON</span>
+                                    </button>
+                                    <button class="action-btn" data-action="isolate" aria-label="Request device isolation">
+                                        <span aria-hidden="true">&#128274;</span>
+                                        <span>Isolate Device</span>
+                                    </button>
+                                    <button class="action-btn" data-action="notify" aria-label="Send notification to team">
+                                        <span aria-hidden="true">&#128276;</span>
+                                        <span>Notify Team</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </section>
+                    </div>
+                </div>
+            </div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/ticket-detail.js"></script>
+<script src="/static/js/pages/ticket_detail_v2.js"></script>
+{% endblock %}
